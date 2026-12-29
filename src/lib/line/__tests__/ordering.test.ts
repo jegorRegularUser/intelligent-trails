@@ -1,9 +1,9 @@
-// src/lib/walk/__tests__/ordering.test.ts
+// src/lib/line/__tests__/ordering.test.ts
 // Свойства порядка обхода: 2-opt не хуже NN; обход null-рёбер.
 
 import { describe, it, expect } from 'vitest';
-import { nearestNeighborOrder, solveWalkOrder } from '@/lib/walk/ordering';
-import { mulberry32 } from '@/lib/walk/internal/rng';
+import { nearestNeighborOrder, solveWalkOrder } from '@/lib/line/ordering';
+import { mulberry32 } from '@/lib/line/internal/rng';
 
 describe('ordering: NN + 2-opt', () => {
   it('2-opt не хуже NN на случайных матрицах (петля и А→Б, асимметрия и Inf)', () => {

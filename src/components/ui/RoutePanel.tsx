@@ -3,7 +3,7 @@ import { cn } from "@/utils/cn";
 import { ChevronUp, ChevronDown } from "lucide-react";
 import { useRouteStore } from "@/store/useRouteStore";
 import { useMapStatusStore } from "@/store/useMapStatusStore";
-import { sheetHeightForPhase, swipeStepHeight, type SheetHeight, type WalkPhase } from "@/components/walk/logic";
+import { sheetHeightForPhase, swipeStepHeight, type SheetHeight, type WalkPhase } from "@/lib/line/sheet";
 
 interface RoutePanelProps {
   children: ReactNode;

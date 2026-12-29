@@ -1,32 +1,33 @@
 "use client";
 
 // src/components/map/maplibre/MapCanvas.tsx
-// Канва главного сценария на maplibre (docs/ux-human-wave.md M1): геолокация,
-// пин «вы здесь», линия и пины прогулки из useQuickWalkMapStore, карточка пина
-// с причиной и стоянкой, пикер точек, язык подписей. Эксперт-режим остаётся на
+// Канва главного сценария «линия» на maplibre: геолокация, пин «вы здесь»,
+// линия прогулки из useQuickWalkMapStore (данные задаёт LinePanel), стартовый
+// пин, пикер точек (эксперт-режим), язык подписей. Эксперт-режим остаётся на
 // Яндексе — переключение стеков решает RouteMapLoader по mapStack.shouldRenderMaplibre.
 //
+// Ревизия 2026-12-29 (docs/PRODUCT.md «линия»): пины-остановки и карточки
+// остановок удалены вместе с POI-конвейером — прогулка это линия, а не места.
+//
 // Честная деградация (M7): тайлы не загрузились — серая канва + плашка
-// «Карта недоступна» (прогулка живёт в таймлайне); WebGL недоступен — канва
-// не рендерится вовсе, панель разворачивается на весь экран (useMapStatusStore).
+// «Карта недоступна»; WebGL недоступен — канва не рендерится вовсе, панель
+// разворачивается на весь экран (useMapStatusStore).
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Map as MaplibreMap, setWorkerUrl } from "maplibre-gl";
 import type { MapMouseEvent } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { Compass } from "lucide-react";
 import { useRouteStore } from "@/store/useRouteStore";
-import { useQuickWalkMapStore, type QuickWalkStopPin } from "@/store/useQuickWalkMapStore";
+import { useQuickWalkMapStore } from "@/store/useQuickWalkMapStore";
 import { useMapStatusStore } from "@/store/useMapStatusStore";
 import { usePreferences } from "@/contexts/PreferencesContext";
 import { reverseGeocode } from "@/actions/geocoder";
-import { PlaceMiniCard } from "@/components/places/PlaceMiniCard";
-import { buildWalkStopCard } from "@/components/places/walkStopCard";
 import type { Coordinates } from "@/types/map";
 import type { FormWaypoint } from "@/store/useRouteStore";
 import { loadStyleOrFallback } from "./style";
 import { useMapRoute } from "./useMapRoute";
-import { StartPinFace, StopPinFace, useMapUserPin } from "./useMapPins";
+import { StartPinFace, useMapUserPin } from "./useMapPins";
 import { useMapLocale } from "./useMapLocale";
 
 /** Окно ожидания первого успешного рендера тайлов до плашки недоступности (M7). */
@@ -41,7 +42,6 @@ const TILE_AVAILABILITY_WINDOW_MS = 8000;
 setWorkerUrl("/ui/maplibre-gl-worker.mjs");
 
 export function MapCanvas() {
-  const locale = useLocale();
   const { mapLocale } = usePreferences();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [map, setMap] = useState<MaplibreMap | null>(null);
@@ -63,8 +63,7 @@ export function MapCanvas() {
         setStoreUserLocation(coords);
       },
       () => {
-        // Отказ/недоступность геолокации честно разбирает QuickWalkContent
-        // (WalkUI.geoDenied) — канве здесь делать нечего.
+        // Отказ геолокации разбирает LinePanel (поле адреса старта).
       },
       { enableHighAccuracy: false, timeout: 5000, maximumAge: 300000 },
     );
@@ -111,7 +110,7 @@ export function MapCanvas() {
           attributionControl: { compact: true },
         });
       } catch {
-        // WebGL недоступен: карта скрыта, панель на весь экран (таймлайн-первый режим).
+        // WebGL недоступен: карта скрыта, панель на весь экран.
         setStatus("webgl");
         return;
       }
@@ -129,7 +128,7 @@ export function MapCanvas() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Центр на юзере, пока прогулки нет (M1.1: повтор семантики RouteMap).
+  // Центр на юзере, пока прогулки нет.
   useMapLocale(map, mapLocale);
 
   const quickWalk = useQuickWalkMapStore();
@@ -137,13 +136,12 @@ export function MapCanvas() {
     if (!map || !userLocation) return;
     if (quickWalk.isActive) return;
     map.easeTo({ center: [userLocation[1], userLocation[0]], zoom: 13, duration: 500 });
-    // Юзер-пин обновляется через хук пинов ниже.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map, userLocation]);
 
   // --- Здоровье тайлов (M7): стиль выбирается префетчем до создания канвы
   // (style.ts); здесь остаётся честная плашка после окна ожидания без единого
-  // успешного рендера — прогулка продолжается по таймлайну.
+  // успешного рендера.
   useEffect(() => {
     if (!map) return;
     let sawRenderedData = false;
@@ -166,7 +164,7 @@ export function MapCanvas() {
     };
   }, [map, setStatus, styleLoaded]);
 
-  // --- Быстрая прогулка: линия + building-петля (useMapRoute), пин юзера.
+  // --- Линия прогулки + building-петля (useMapRoute), пин юзера.
   const quickWalkState = {
     isActive: quickWalk.isActive,
     geometry: quickWalk.geometry,
@@ -185,28 +183,8 @@ export function MapCanvas() {
     map.easeTo({ center: [zone.start[1], zone.start[0]], zoom: 12.5, duration: 800 });
   }, [map, quickWalk.building]);
 
-  // Карточка пина (M1.3/M1.7): активный stop id — состояние, остальное выводится
-  // из плана: stop id исчез из плана → карточка закрывается сама (F1), жив —
-  // остаётся и пере-якоривается на move (M1.4).
-  const [activeStopId, setActiveStopId] = useState<string | null>(null);
-  const [, bumpMoveTick] = useState(0);
-  useEffect(() => {
-    if (!map) return;
-    // move покрывает пан/зум/поворот — якорь едет вместе с пином.
-    const onMove = () => bumpMoveTick((tick) => tick + 1);
-    map.on("move", onMove);
-    return () => {
-      map.off("move", onMove);
-    };
-  }, [map]);
-
-  const activeStop = activeStopId
-    ? (quickWalk.stops.find((stop) => stop.id === activeStopId) ?? null)
-    : null;
-
-  // Проекция координат в пиксели контейнера канвы (якорь карточки, M1.3):
-  // map.project возвращает пиксели относительно контейнера. Чистое чтение
-  // внешней канвы — пере-вычисляется на move-тиках и на каждом рендере.
+  // Проекция координат в пиксели контейнера канвы: map.project возвращает
+  // пиксели относительно контейнера. Чистое чтение внешней канвы.
   const projectToContainer = useCallback(
     (coords: [number, number]) => {
       if (!map) return null;
@@ -220,16 +198,7 @@ export function MapCanvas() {
     [map],
   );
 
-  const anchor = activeStop ? projectToContainer(activeStop.coords) : null;
-
-  const handlePinClick = useCallback(
-    (stop: QuickWalkStopPin) => {
-      setActiveStopId((prev) => (prev === stop.id ? null : stop.id));
-    },
-    [],
-  );
-
-  // Пикер точек: обработчик клика канвы.
+  // Пикер точек: обработчик клика канвы (эксперт-режим).
   useEffect(() => {
     if (!map) return;
     if (!pickerRefs.current.isMapPickerActive) return;
@@ -272,32 +241,12 @@ export function MapCanvas() {
     };
   }, [map, isMapPickerActive]);
 
-  const stopCard = activeStop ? buildWalkStopCard(activeStop, locale) : null;
-
   // Building: пин старта ставится до линии — глаз видит, откуда пойдём.
   const pinStart = quickWalk.building?.start ?? (quickWalk.isActive ? quickWalk.start : null);
 
   return (
     <div ref={containerRef} className="relative w-full h-full">
-      {/* Карточка выбранной остановки — богатая, с причиной и стоянкой (M5).
-          На мобилке якорится к верху карты: bottom sheet закрывается панелью
-          снизу (шторка 45/60/85dvh). */}
-      {activeStop && stopCard && anchor && (
-        <PlaceMiniCard
-          card={stopCard}
-          anchor={anchor}
-          containerRef={containerRef}
-          variant="full"
-          reason={<PinCardReason stop={activeStop} />}
-          onExpand={() => setActiveStopId(null)}
-          mobileClassName="left-2 right-auto bottom-auto top-3"
-        />
-      )}
-
-      {/* Пины-оверлей: React-дерево поверх канвы, позиции — map.project,
-          пересчитываются на move-тиках (M1.4). Диф по stop.id делает reconcile:
-          живые пины двигаются, пропавшие размонтируются (F1). Элементы не
-          отдаются maplibre-маркерам — их reparent ломал reconciliation. */}
+      {/* Пин старта поверх канвы: позиция — map.project, пересчитывается на move. */}
       <div className="pointer-events-none absolute inset-0 z-[5]">
         {pinStart && (() => {
           const p = projectToContainer(pinStart);
@@ -309,42 +258,10 @@ export function MapCanvas() {
             </div>
           ) : null;
         })()}
-        {quickWalk.stops.map((stop, index) => {
-          const p = projectToContainer(stop.coords);
-          return p ? (
-            <button
-              key={stop.id}
-              type="button"
-              className="pointer-events-auto absolute"
-              style={{ left: p.x, top: p.y }}
-              onClick={() => handlePinClick(stop)}
-              aria-label={stop.name}
-              data-testid={`pin-stop-${stop.id}`}
-            >
-              <div className="-translate-x-1/2 -translate-y-1/2">
-                <StopPinFace index={index + 1} kind={stop.kind} />
-              </div>
-            </button>
-          ) : null;
-        })}
       </div>
 
-      {/* Тайлы недоступны (M7): серая канва + честная плашка — движок прогулки
-          от карты не зависит, таймлайн продолжает работать. */}
+      {/* Тайлы недоступны (M7): серая канва + честная плашка. */}
       <UnavailablePlate />
-    </div>
-  );
-}
-
-/** Слот «почему сюда» карточки пина: причина движка + честная стоянка (M5). */
-function PinCardReason({ stop }: { stop: QuickWalkStopPin }) {
-  const tStay = useTranslations("Places");
-  return (
-    <div className="flex flex-col gap-1.5">
-      {stop.reason ? <p>{stop.reason}</p> : null}
-      <span className="inline-flex items-center gap-1 self-start rounded-full bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700">
-        {tStay("stayMinutes", { minutes: stop.stayMin ?? 0 })}
-      </span>
     </div>
   );
 }

@@ -15,23 +15,6 @@ import { useEffect, useRef } from "react";
 import { Marker } from "maplibre-gl";
 import type { Map as MaplibreMap } from "maplibre-gl";
 import { Footprints } from "lucide-react";
-import { KIND_ICONS } from "@/components/walk/kindIcons";
-import type { WalkStopKind } from "@/components/walk/types";
-
-/** Лицо пина остановки: брендовый кружок + иконка вида + номер в белом бейдже. */
-export function StopPinFace({ index, kind }: { index: number; kind: string }) {
-  const Icon = KIND_ICONS[kind as WalkStopKind] ?? KIND_ICONS.other;
-  return (
-    <div className="relative">
-      <div className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-600 text-white shadow-md ring-2 ring-white">
-        <Icon size={15} />
-      </div>
-      <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-white px-1 text-[10px] font-bold leading-none text-brand-700 shadow-sm ring-1 ring-slate-200">
-        {index}
-      </span>
-    </div>
-  );
-}
 
 /** Лицо пина старта: тёмный брендовый кружок с Footprints + подпись. */
 export function StartPinFace({ label }: { label: string }) {

@@ -4,7 +4,7 @@
 // через CloudProvider + NN/2-opt из движка прогулок. Старт фиксирован, опциональный
 // финиш фиксирован, промежуточные точки переупорядочиваются.
 import { getCloudProvider } from '@/lib/geo/instance';
-import { solveWalkOrder, type TimeMatrix } from '@/lib/walk/ordering';
+import { solveWalkOrder, type TimeMatrix } from '@/lib/line/ordering';
 
 export interface OptimizeOrderInput {
   start: [number, number];

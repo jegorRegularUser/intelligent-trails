@@ -1,4 +1,4 @@
-// src/lib/walk/internal/rng.ts
+// src/lib/line/internal/rng.ts
 // Детерминированный ГПСЧ для джиттера альтернатив (docs/walk-engine.md §11, §13).
 // Никакого Math.random: одинаковый вход → одинаковые планы, бит-в-бит.
 
