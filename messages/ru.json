@@ -107,7 +107,9 @@
     "lineBuildingCta": "Ищу линию…",
     "lineAnotherVariant": "Другой вариант",
     "lineGoCta": "В путь",
-    "lineBuildError": "Не получилось построить прогулку — попробуй ещё раз"
+    "lineBuildError": "Не получилось построить прогулку — попробуй ещё раз",
+    "lineUnitKm": "км",
+    "lineUnitM": "м"
   },
   "BuilderSidebar": {
     "title": "План прогулки",

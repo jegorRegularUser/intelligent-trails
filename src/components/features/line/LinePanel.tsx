@@ -142,7 +142,10 @@ export function LinePanel({ isNavigationOpen = false }: { isNavigationOpen?: boo
   const metrics = useMemo(() => {
     if (!plan) return null;
     const distKm = plan.distanceMeters / 1000;
-    const dist = distKm >= 1 ? `${distKm.toFixed(1)} км` : `${Math.round(plan.distanceMeters)} м`;
+    const dist =
+      distKm >= 1
+        ? `${distKm.toFixed(1)} ${t("lineUnitKm")}`
+        : `${Math.round(plan.distanceMeters)} ${t("lineUnitM")}`;
     const mins = Math.round(plan.durationMinutes);
     return `${mins} ${t("minutesUnit")} · ${dist}`;
   }, [plan, t]);

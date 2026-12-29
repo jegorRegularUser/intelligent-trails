@@ -107,7 +107,9 @@
     "lineBuildingCta": "Finding a line…",
     "lineAnotherVariant": "Another variant",
     "lineGoCta": "Go",
-    "lineBuildError": "Could not build the walk — try again"
+    "lineBuildError": "Could not build the walk — try again",
+    "lineUnitKm": "km",
+    "lineUnitM": "m"
   },
   "Builder": {
     "title": "Intelligent Route Planner",

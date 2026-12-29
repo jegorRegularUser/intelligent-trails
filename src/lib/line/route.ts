@@ -437,10 +437,13 @@ export function evaluateLineGates(
   loop: boolean,
 ): { gates: LineGate[]; allGatesPass: boolean } {
   const gates: LineGate[] = [];
-  const budgetPass = minutes >= budgetMinutes * 0.85 && minutes <= budgetMinutes * 1.15;
+  // У А→Б длину задают концы, а не бюджет: недобор — норма, перебор — вопрос.
+  const within = loop
+    ? minutes >= budgetMinutes * 0.85 && minutes <= budgetMinutes * 1.15
+    : minutes <= budgetMinutes * 1.15;
   gates.push({
     gate: 'budget',
-    pass: budgetPass,
+    pass: within,
     detail: `${minutes.toFixed(0)} из ${budgetMinutes} мин`,
   });
   if (loop) {

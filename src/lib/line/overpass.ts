@@ -110,6 +110,10 @@ export const LINE_OVERPASS_MIRRORS = [
   'https://overpass-api.de/api/interpreter',
 ] as const;
 
+/** Победившее зеркало (sticky, как в старом overpass-places): не гоняем все
+ *  зеркала на каждый запрос — после первого успеха начинаем с него. */
+let preferredMirror: string | null = null;
+
 export interface OverpassOptions {
   mirrors?: readonly string[];
   timeoutMs?: number;
@@ -117,11 +121,14 @@ export interface OverpassOptions {
 }
 
 async function fetchOverpass(query: string, options: OverpassOptions = {}): Promise<OverpassPayload> {
-  const mirrors = options.mirrors ?? LINE_OVERPASS_MIRRORS;
+  const all = options.mirrors ?? LINE_OVERPASS_MIRRORS;
+  const first =
+    preferredMirror && all.includes(preferredMirror) ? preferredMirror : all[0];
+  const ordered = [first, ...all.filter((m) => m !== first)];
   const timeoutMs = options.timeoutMs ?? 12_000;
   const fetchImpl = options.fetchImpl ?? fetch;
   let lastError: unknown;
-  for (const mirror of mirrors) {
+  for (const mirror of ordered) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
@@ -144,6 +151,7 @@ async function fetchOverpass(query: string, options: OverpassOptions = {}): Prom
         lastError = new Error(`Overpass ${mirror}: нет elements`);
         continue;
       }
+      preferredMirror = mirror;
       return json;
     } catch (e) {
       lastError = e;
@@ -159,18 +167,38 @@ export interface LineOsmData {
   nature: LineNatureFeature[];
 }
 
-/** Сеть: улицы + природа параллельно с одного зеркала (два POST). */
+/** TTL in-memory кэша OSM-данных на инстанс (Vercel serverless). */
+const OSM_CACHE_TTL_MS = 10 * 60 * 1000;
+const osmCache = new Map<string, { at: number; data: LineOsmData }>();
+
+function osmCacheKey(center: LatLng, radiusMeters: number): string {
+  // Клетка ~300 м и радиус кратно 100 м: повтор из той же зоны — бесплатен.
+  const cell = `${center[0].toFixed(3)},${center[1].toFixed(3)}`;
+  return `${cell}|${Math.round(radiusMeters / 100) * 100}`;
+}
+
+/** Сеть: улицы + природа параллельно; in-memory кэш 10 минут на зону. */
 export async function fetchLineOsmData(
   center: LatLng,
   radiusMeters: number,
   options: OverpassOptions = {},
 ): Promise<LineOsmData> {
+  const key = osmCacheKey(center, radiusMeters);
+  const hit = osmCache.get(key);
+  if (hit && Date.now() - hit.at < OSM_CACHE_TTL_MS) return hit.data;
+
   const [streetPayload, naturePayload] = await Promise.all([
     fetchOverpass(streetsQuery(center, radiusMeters), options),
     fetchOverpass(natureQuery(center, radiusMeters), options),
   ]);
-  return {
+  const data: LineOsmData = {
     ways: parseWays(streetPayload),
     nature: parseNature(naturePayload),
   };
+  osmCache.set(key, { at: Date.now(), data });
+  if (osmCache.size > 40) {
+    const now = Date.now();
+    for (const [k, v] of osmCache) if (now - v.at > OSM_CACHE_TTL_MS) osmCache.delete(k);
+  }
+  return data;
 }
