@@ -88,7 +88,10 @@ export function LinePanel({ isNavigationOpen = false }: { isNavigationOpen?: boo
   const errorRef = useRef<HTMLDivElement | null>(null);
   const endInputRef = useRef<HTMLDivElement | null>(null);
 
-  const mapStore = useQuickWalkMapStore();
+  // Селектор только по действиям: подписка на весь стор ре-рендерила панель
+  // на каждое изменение геометрии/фокуса (ревизор).
+  const setWalk = useQuickWalkMapStore((s) => s.setWalk);
+  const setBuilding = useQuickWalkMapStore((s) => s.setBuilding);
   const plan = plans && planIndex < plans.length ? plans[planIndex] : null;
 
   // Гидрация чужой прогулки по ссылке ?l= (принцип 4 PRODUCT.md «Ссылка = маршрут»):
@@ -107,7 +110,7 @@ export function LinePanel({ isNavigationOpen = false }: { isNavigationOpen?: boo
       setMinutes(m);
       setMinutesText(String(m));
     }
-    mapStore.setWalk(shared.geometry, "", [], { fit: true, endPoint: shared.loop ? null : shared.geometry[shared.geometry.length - 1] ?? null, isLoop: shared.loop });
+    setWalk(shared.geometry, "", [], { fit: true, endPoint: shared.loop ? null : shared.geometry[shared.geometry.length - 1] ?? null, isLoop: shared.loop });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -151,7 +154,7 @@ export function LinePanel({ isNavigationOpen = false }: { isNavigationOpen?: boo
     setPlanIndex(0);
     // Пунктирная зона поиска на карте на время сборки (building-фаза жила в
     // useMapRoute/MapCanvas, но её никто не включал — TV из ревизора).
-    mapStore.setBuilding({
+    setBuilding({
       start,
       radiusMeters: Math.min(3000, Math.max(500, Math.round(((4.5 * 1000 * normalizeBudget(minutes)) / 60 / 2) * 0.9))),
     });
@@ -167,7 +170,7 @@ export function LinePanel({ isNavigationOpen = false }: { isNavigationOpen?: boo
       });
       if (seq !== requestSeq.current) return;
       if (!res.ok || !res.plan) {
-        mapStore.setBuilding(null);
+        setBuilding(null);
         setPhase("error");
         setError(res.error ?? t("lineBuildError"));
         return;
@@ -176,14 +179,14 @@ export function LinePanel({ isNavigationOpen = false }: { isNavigationOpen?: boo
       setPlans(all);
       setPlanIndex(0);
       setPhase("ready");
-      mapStore.setWalk(res.plan.geometry, "", [], { fit: true, endPoint: res.plan.loop ? null : res.plan.geometry[res.plan.geometry.length - 1] ?? null, isLoop: res.plan.loop });
+      setWalk(res.plan.geometry, "", [], { fit: true, endPoint: res.plan.loop ? null : res.plan.geometry[res.plan.geometry.length - 1] ?? null, isLoop: res.plan.loop });
     } catch (e) {
       if (seq !== requestSeq.current) return;
-      mapStore.setBuilding(null);
+      setBuilding(null);
       setPhase("error");
       setError(e instanceof Error ? e.message : t("lineBuildError"));
     }
-  }, [start, end, form, text, minutes, t, mapStore]);
+  }, [start, end, form, text, minutes, t, setWalk, setBuilding]);
 
   const showPlan = useCallback(
     (index: number) => {
@@ -191,9 +194,9 @@ export function LinePanel({ isNavigationOpen = false }: { isNavigationOpen?: boo
       const next = plans[index];
       if (!next) return;
       setPlanIndex(index);
-      mapStore.setWalk(next.geometry, "", [], { fit: false, endPoint: next.loop ? null : next.geometry[next.geometry.length - 1] ?? null, isLoop: next.loop });
+      setWalk(next.geometry, "", [], { fit: false, endPoint: next.loop ? null : next.geometry[next.geometry.length - 1] ?? null, isLoop: next.loop });
     },
-    [plans, mapStore],
+    [plans, setWalk],
   );
 
   const nextVariant = useCallback(() => {
