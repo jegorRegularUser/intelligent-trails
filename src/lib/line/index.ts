@@ -2,7 +2,7 @@
 // Публичный API движка «линия»: intent + город → LinePlan | LineError.
 // Сеть только в overpass.ts (fetchLineOsmData); всё остальное — чистые модули.
 
-import type { LatLng, LineGraph, LineIntent, LineNatureFeature, LinePlan, LineWay } from './types';
+import type { LatLng, LineContext, LineGraph, LineIntent, LineNatureFeature, LinePlan, LineWay } from './types';
 import { LineError } from './types';
 import { buildStreetGraph, nearestNode } from './graph';
 import { prepareGraph, findLoops, findPath, planFromCycle, planFromPath } from './route';
@@ -60,6 +60,8 @@ export interface BuildLineOptions {
   overpass?: OverpassOptions;
   /** Стартовый узел графа (если известен; иначе ближайший к start). */
   maxAlternatives?: number;
+  /** Погодно-временной контекст (тёмно/дождь/жара) — поправки весов. */
+  context?: LineContext;
 }
 
 /**
@@ -94,7 +96,7 @@ export async function buildLine(
   if (graph.edges.length === 0) {
     throw new LineError('EMPTY_GRAPH', 'Вокруг нет пешеходных улиц');
   }
-  const prepared = prepareGraph(graph, intent, nature ?? []);
+  const prepared = prepareGraph(graph, intent, nature ?? [], options.context);
 
   if (intent.form === 'a2b' && intent.end) {
     // Граф ищем вокруг ОБОИХ концов: центр — середина отрезка, радиус —
@@ -112,7 +114,7 @@ export async function buildLine(
     }
     const a2bGraph = buildStreetGraph(a2bWays);
     if (a2bGraph.edges.length === 0) throw new LineError('EMPTY_GRAPH', 'Вокруг нет пешеходных улиц');
-    const a2bPrepared = prepareGraph(a2bGraph, intent, a2bNature ?? []);
+    const a2bPrepared = prepareGraph(a2bGraph, intent, a2bNature ?? [], options.context);
     const startHit = nearestNode(a2bGraph, start);
     const endHit = nearestNode(a2bGraph, intent.end);
     if (!startHit || !endHit) throw new LineError('NO_ROUTE', 'Нет узлов графа у концов');

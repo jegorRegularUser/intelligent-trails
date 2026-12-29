@@ -5,6 +5,7 @@
 
 import type {
   LatLng,
+  LineContext,
   LineEdge,
   LineGate,
   LineGraph,
@@ -225,12 +226,13 @@ export function prepareGraph(
   graph: LineGraph,
   intent: Pick<LineIntent, 'pace' | 'quiet' | 'courtyard' | 'nature' | 'relief'>,
   natureFeatures: LineNatureFeature[],
+  context?: LineContext,
 ): PreparedGraph {
   const nature = computeEdgeNature(graph, natureFeatures);
   const costs: number[] = new Array(graph.edges.length);
   const minutes: number[] = new Array(graph.edges.length);
   for (const edge of graph.edges) {
-    const { cost, minutes: m } = edgeCost(edge, intent, nature[edge.id]);
+    const { cost, minutes: m } = edgeCost(edge, intent, nature[edge.id], context);
     costs[edge.id] = cost;
     minutes[edge.id] = m;
   }

@@ -14,6 +14,7 @@ import { buildLine } from '@/lib/line';
 import { LineError, type LineIntent, type LinePlan } from '@/lib/line/types';
 import { parseIntentText, mergeModelAxes, type ParsedIntent } from '@/lib/line/intent';
 import { getCloudProvider } from '@/lib/geo/instance';
+import { fetchWeatherContext, mapToHints } from '@/lib/weather';
 
 export interface BuildLineInput {
   /** Свободный текст, как его ввёл человек («хочу проветриться, 45 минут»). */
@@ -151,13 +152,22 @@ export async function buildLineAction(input: BuildLineInput): Promise<BuildLineR
     if (end && form === 'a2b') intent = { ...parsed, form: 'a2b', end };
     else intent = { ...parsed, form: 'loop', end: undefined };
 
-    const key = cacheKey({ ...input, start }, intent);
+    // Погодно-временной контекст (Open-Meteo): тёмно — освещённые улицы,
+    // дождь — крытые, жара — зелень. Ошибка/нет сети → null, веса нейтральны
+    // (честная деградация, docs/PRODUCT.md).
+    const weather = await fetchWeatherContext(start[0], start[1]).catch(() => null);
+    const hints = weather ? mapToHints(weather) : null;
+    const context = hints
+      ? { dark: hints.preferLighted, raining: hints.preferIndoor, hot: hints.preferShade }
+      : undefined;
+
+    const key = cacheKey({ ...input, start }, intent) + (context ? `|ctx:${JSON.stringify(context)}` : '');
     const hit = cache.get(key);
     if (hit && Date.now() - hit.at < CACHE_TTL_MS) {
       return { ok: true, plan: hit.plan, intent: stripEnd(intent, parsed) };
     }
 
-    const plan = await buildLine(start, intent);
+    const plan = await buildLine(start, intent, { context });
     // Жёсткий LRU-предел: при переполнении выкидываем САМУЮ СТАРУЮ запись
     // (раньше удалялись только протухшие — при свежем кэше размер не ограничен).
     cache.set(key, { at: Date.now(), plan });

@@ -5,7 +5,7 @@
 // природа/вода (близость к зелени и воде), рельеф (уклон, лестницы), покрытие.
 // Чистые функции, без сети.
 
-import type { LineEdge, LineGraph, LineIntent, LineNatureFeature } from './types';
+import type { LineContext, LineEdge, LineGraph, LineIntent, LineNatureFeature } from './types';
 import { distanceToArea } from './internal/geo';
 
 /** Базовая скорость пешехода, км/ч. */
@@ -129,6 +129,7 @@ export function edgeMultiplier(
   edge: LineEdge,
   intent: Pick<LineIntent, 'quiet' | 'courtyard' | 'nature' | 'relief'>,
   nature: EdgeNature = { nearWater: false, nearGreen: false },
+  context?: LineContext,
 ): number {
   let factor = 1;
 
@@ -151,6 +152,19 @@ export function edgeMultiplier(
     factor *= 1 - intent.nature * (1 - natureFactor);
   }
 
+  // Контекст — поправка, не ось (docs/PRODUCT.md): вечером освещённые улицы
+  // дешевле, в дождь крытые/под навесом, в жару зелень. Данные OSM есть не
+  // везде — нет тега, нет поправки (честная деградация).
+  if (context) {
+    if (context.dark && edge.lit === 'no') factor *= 1.35;
+    if (context.dark && edge.lit === 'yes') factor *= 0.9;
+    if (context.raining) {
+      const covered = edge.tags.covered === 'yes' || edge.tags.tunnel === 'yes' || edge.tags.indoor === 'yes';
+      factor *= covered ? 0.75 : 1.1;
+    }
+    if (context.hot) factor *= nature.nearGreen || nature.nearWater ? 0.85 : 1.1;
+  }
+
   if (edge.surface && ROUGH_SURFACE.has(edge.surface)) factor *= 1.12;
 
   factor *= reliefFactor(edge, intent.relief);
@@ -166,9 +180,10 @@ export function edgeCost(
   edge: LineEdge,
   intent: Pick<LineIntent, 'pace' | 'quiet' | 'courtyard' | 'nature' | 'relief'>,
   nature?: EdgeNature,
+  context?: LineContext,
 ): { cost: number; minutes: number } {
   const minutes = edge.lengthMeters / edgeSpeedMetersPerMinute(intent);
-  return { cost: minutes * edgeMultiplier(edge, intent, nature), minutes };
+  return { cost: minutes * edgeMultiplier(edge, intent, nature, context), minutes };
 }
 
 // --- Природа: близость рёбер к зелени/воде -----------------------------------
