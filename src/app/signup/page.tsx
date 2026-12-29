@@ -127,12 +127,12 @@ export default function SignUpPage() {
         <div className="bg-[#fbf8ee] rounded-3xl border border-[#cbbd9f] shadow-float p-8 space-y-6">
           <div className="text-center space-y-2">
             <Link href="/" className="inline-block">
-              <h1 className="text-3xl font-bold text-slate-900 hover:text-brand-600 transition-colors">
+              <h1 className="text-3xl font-bold text-atlas-ink hover:text-brand-600 transition-colors">
                 Intelligent Trails
               </h1>
             </Link>
-            <h2 className="text-2xl font-bold text-slate-900">{t('signUpTitle')}</h2>
-            <p className="text-slate-600">{t('signUpSubtitle')}</p>
+            <h2 className="text-2xl font-bold text-atlas-ink">{t('signUpTitle')}</h2>
+            <p className="text-atlas-ink-muted">{t('signUpSubtitle')}</p>
           </div>
 
           {fieldErrors.general && (
@@ -192,10 +192,10 @@ export default function SignUpPage() {
 
           <div className="relative">
             <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-slate-200" />
+              <div className="w-full border-t border-[#cbbd9f]" />
             </div>
             <div className="relative flex justify-center text-sm">
-              <span className="px-4 bg-white text-slate-500">{t('orContinueWith')}</span>
+              <span className="px-4 bg-[#fbf8ee] text-atlas-ink-muted">{t('orContinueWith')}</span>
             </div>
           </div>
 
@@ -216,7 +216,7 @@ export default function SignUpPage() {
             </Button>
           </div>
 
-          <p className="text-xs text-center text-slate-500">
+          <p className="text-xs text-center text-atlas-ink-muted">
             {t('termsAgree')}{' '}
             <a href="#" className="text-brand-600 hover:text-brand-700">
               {t('termsLink')}
@@ -227,7 +227,7 @@ export default function SignUpPage() {
             </a>
           </p>
 
-          <div className="text-center text-sm text-slate-600">
+          <div className="text-center text-sm text-atlas-ink-muted">
             {t('hasAccount')}{' '}
             <Link href={`/signin`} className="text-brand-600 hover:text-brand-700 font-medium">
               {t('signInLink')}
