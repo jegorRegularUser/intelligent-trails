@@ -19,7 +19,8 @@ export function sheetHeightForPhase(phase: WalkPhase): SheetHeight {
     case "error":
       return 60;
     default:
-      return 45;
+      // Атласная панель выше старой: поле + время + вид прогулки + адрес — 60dvh
+      return 60;
   }
 }
 
