@@ -21,9 +21,12 @@ interface AddressInputProps {
   inputRef?: React.RefObject<HTMLInputElement | null>;
   /** Текст инлайн-ошибки геокодера под полем (M6: молчание — тупик). */
   errorText?: string | null;
+  /** Точка привязки подсказок (bias): обычно координата старта. Геокодер
+   *  без bias находит «Абырал» в Якутске (найдено UX-скептиком). */
+  near?: [number, number] | null;
 }
 
-export function AddressInput({ placeholder = "Введите адрес...", onSelect, defaultValue = "", onMapPickerClick, inputRef, errorText }: AddressInputProps) {
+export function AddressInput({ placeholder = "Введите адрес...", onSelect, defaultValue = "", onMapPickerClick, inputRef, errorText, near }: AddressInputProps) {
   const [query, setQuery] = useState(defaultValue);
   const [suggestions, setSuggestions] = useState<YandexSuggestResult[]>([]);
   const [isOpen, setIsOpen] = useState(false);
@@ -32,6 +35,7 @@ export function AddressInput({ placeholder = "Введите адрес...", onS
   const [geocoderError, setGeocoderError] = useState(false);
 
   const { userLocation } = useRouteStore();
+  const bias = near ?? userLocation;
   const debouncedQuery = useDebounce(query, 300); // Уменьшили с 500ms до 300ms
   const wrapperRef = useRef<HTMLDivElement>(null);
   const innerInputRef = useRef<HTMLInputElement | null>(null);
@@ -62,13 +66,13 @@ export function AddressInput({ placeholder = "Введите адрес...", onS
       }
 
       setIsLoading(true);
-      const results = await getAddressSuggestions(debouncedQuery, userLocation);
+      const results = await getAddressSuggestions(debouncedQuery, bias);
       setSuggestions(results);
       setIsLoading(false);
     }
 
     fetchSuggestions();
-  }, [debouncedQuery, isOpen, userLocation]);
+  }, [debouncedQuery, isOpen, bias]);
 
   // Закрытие списка по клику снаружи
   useEffect(() => {

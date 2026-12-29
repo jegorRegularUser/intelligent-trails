@@ -348,6 +348,7 @@ export function LinePanel({ isNavigationOpen = false }: { isNavigationOpen?: boo
             placeholder={t("lineStartPlaceholder")}
             onSelect={onStartSelect}
             errorText={geoDenied && !start ? t("lineGeoHelp") : null}
+            near={start}
           />
         </div>
 
@@ -357,7 +358,7 @@ export function LinePanel({ isNavigationOpen = false }: { isNavigationOpen?: boo
             <div className="font-atlas-mono text-[11px] uppercase tracking-wider text-atlas-ink-muted mb-2 flex items-center gap-1">
               <MapPin size={12} /> {t("lineEndLegend")}
             </div>
-            <AddressInput placeholder={t("lineEndPlaceholder")} onSelect={onEndSelect} />
+            <AddressInput placeholder={t("lineEndPlaceholder")} onSelect={onEndSelect} near={start} />
           </div>
         )}
 

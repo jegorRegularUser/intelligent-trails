@@ -67,11 +67,28 @@ async function fetchPhotonSuggestions(
 ): Promise<YandexSuggestResult[]> {
   const provider = getCloudProvider();
   const items = await provider.suggest(query, userLocation ?? undefined);
+  const near = userLocation ?? null;
   return items
     .filter((item) => item.title)
     .slice(0, 7)
-    .map((item) => ({
-      title: item.title,
-      subtitle: item.subtitle ?? "",
-    }));
+    .map((item) => {
+      const subtitle = item.subtitle ?? "";
+      // Далёкое от пользователя совпадение («Абырвалг» → Якутск): помечаем
+      // честно, чтобы случайно не выбрать чужой город (UX-скептик P1).
+      let farNote = "";
+      if (near && item.coordinates) {
+        const d = haversineMeters(near, item.coordinates);
+        if (d > 15000) farNote = ` · ${Math.round(d / 1000)} км от вас`;
+      }
+      return { title: item.title, subtitle: subtitle + farNote };
+    });
+}
+
+function haversineMeters(a: Coordinates, b: Coordinates): number {
+  const rad = Math.PI / 180;
+  const dLat = (b[0] - a[0]) * rad;
+  const dLng = (b[1] - a[1]) * rad;
+  const h =
+    Math.sin(dLat / 2) ** 2 + Math.cos(a[0] * rad) * Math.cos(b[0] * rad) * Math.sin(dLng / 2) ** 2;
+  return 2 * 6371008.8 * Math.asin(Math.min(1, Math.sqrt(h)));
 }
