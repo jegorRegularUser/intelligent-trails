@@ -59,8 +59,9 @@ interface CameraPadding {
 function cameraPadding(): CameraPadding {
   if (typeof window === 'undefined') return { left: 460, right: 60, top: 60, bottom: 60 };
   if (window.innerWidth < 768) {
-    // Панель снизу: петля уезжает в верхние ~55% экрана, а не под шторку.
-    const bottom = Math.round(window.innerHeight * 0.45);
+    // Панель снизу: на результате шторка 60dvh (ready — см. lib/line/sheet.ts),
+    // петля должна влезать в видимые верхние ~40%, а не уходить под шторку.
+    const bottom = Math.round(window.innerHeight * 0.62);
     return { left: 24, right: 24, top: 48, bottom };
   }
   return { left: 460, right: 60, top: 60, bottom: 60 };
