@@ -61,7 +61,7 @@ const ROUGH_SURFACE = new Set([
 ]);
 
 /** Радиус близости к зелени/воде, м. */
-export const NATURE_NEAR_M = 80;
+export const NATURE_NEAR_M = 120;
 
 export interface EdgeNature {
   nearWater: boolean;
@@ -91,7 +91,10 @@ export function courtyardFactor(edge: LineEdge): number {
 
 /** Множитель рельефа по оси relief. */
 export function reliefFactor(edge: LineEdge, relief: LineIntent['relief']): number {
-  if (relief === 'any') return 1;
+  if (relief === 'any') {
+    // Базовое правило (PRODUCT.md): ступени — неудобно, лёгкий штраф даже без оси.
+    return edge.steps ? 1.3 : 1;
+  }
   const incline = String(edge.incline ?? '').toLowerCase();
   const up = incline === 'up' || (Number.parseFloat(incline) || 0) > 0;
   const down = incline === 'down' || (Number.parseFloat(incline) || 0) < 0;
@@ -117,6 +120,10 @@ export function reliefFactor(edge: LineEdge, relief: LineIntent['relief']): numb
  * Итоговый множитель стоимости ребра по намерению. 0 — ребро нежелательно
  * до полной непригодности не доходит (минимум 0.35): линия должна быть
  * связной, а не исчезать.
+ *
+ * Базовый шум (quiet=0) не равен нулю: PRODUCT.md — «магистрали и шумные
+ * проспекты — дорого» по умолчанию, а не только по оси тишины. Базовый
+ * коэффициент 0.5: silent-предпочтение усиливается осью quiet до 1.0.
  */
 export function edgeMultiplier(
   edge: LineEdge,
@@ -125,10 +132,11 @@ export function edgeMultiplier(
 ): number {
   let factor = 1;
 
-  if (intent.quiet > 0) {
+  const quietEff = Math.max(intent.quiet, 0.5);
+  {
     const noise = noiseFactor(edge);
     // >1 (шумно) — дорожает до noise; <1 (тихо) — чуть дешевеет
-    factor *= noise >= 1 ? 1 + intent.quiet * (noise - 1) : 1 - intent.quiet * (1 - noise) * 0.7;
+    factor *= noise >= 1 ? 1 + quietEff * (noise - 1) : 1 - quietEff * (1 - noise) * 0.7;
   }
 
   if (intent.courtyard > 0) {
@@ -138,7 +146,8 @@ export function edgeMultiplier(
 
   if (intent.nature > 0) {
     let natureFactor = 1.15; // без природы — лёгкий штраф
-    if (nature.nearGreen || nature.nearWater) natureFactor = 0.62;
+    if (nature.nearWater) natureFactor = 0.55; // вода ценнее зелени
+    else if (nature.nearGreen) natureFactor = 0.7;
     factor *= 1 - intent.nature * (1 - natureFactor);
   }
 
@@ -194,11 +203,44 @@ function degPad(radiusMeters: number, lat: number): { dLat: number; dLng: number
   return { dLat, dLng };
 }
 
-/** Для каждого ребра графа: близко ли к зелени/воде (в пределах NATURE_NEAR_M). */
+/**
+ * Для каждого ребра графа: близко ли к зелени/воде (в пределах NATURE_NEAR_M).
+ * Пространственный индекс: фичи биннятся в сетку ~250 м по расширенному bbox,
+ * ребро смотрит только бакет своей середины. Раньше был вложенный цикл
+ * edges × nature (71k × 3.2k ≈ 230M проверок, 3.7 с на 4-часовом графе).
+ */
 export function computeEdgeNature(graph: LineGraph, nature: LineNatureFeature[]): EdgeNature[] {
-  const boxes = nature.map(boxOf);
-  const flags: EdgeNature[] = new Array(graph.edges.length);
+  const CELL_DEG = 0.0025; // ~278 м по широте, ~155 м по долготе на 56° — > 2×NATURE_NEAR_M
+  type Indexed = { box: FeatureBox };
+  const buckets = new Map<string, Indexed[]>();
+  const globalEntries: Indexed[] = [];
 
+  for (const feature of nature) {
+    const box = boxOf(feature);
+    const pad = degPad(NATURE_NEAR_M, (box.minLat + box.maxLat) / 2);
+    const entry: Indexed = { box };
+    const lat0 = Math.floor((box.minLat - pad.dLat) / CELL_DEG);
+    const lat1 = Math.floor((box.maxLat + pad.dLat) / CELL_DEG);
+    const lng0 = Math.floor((box.minLng - pad.dLng) / CELL_DEG);
+    const lng1 = Math.floor((box.maxLng + pad.dLng) / CELL_DEG);
+    // Защита от гигантских bbox (река через весь город) — кап ячеек,
+    // такие фичи проверяются всегда.
+    const cells = (lat1 - lat0 + 1) * (lng1 - lng0 + 1);
+    if (cells > 400) {
+      globalEntries.push(entry);
+      continue;
+    }
+    for (let i = lat0; i <= lat1; i++) {
+      for (let j = lng0; j <= lng1; j++) {
+        const k = `${i},${j}`;
+        const list = buckets.get(k) ?? [];
+        list.push(entry);
+        buckets.set(k, list);
+      }
+    }
+  }
+
+  const flags: EdgeNature[] = new Array(graph.edges.length);
   for (const edge of graph.edges) {
     const a = edge.geometry[0];
     const b = edge.geometry[edge.geometry.length - 1];
@@ -206,20 +248,38 @@ export function computeEdgeNature(graph: LineGraph, nature: LineNatureFeature[])
     const pad = degPad(NATURE_NEAR_M, mid[0]);
     const result: EdgeNature = { nearWater: false, nearGreen: false };
 
-    for (const box of boxes) {
-      if (result.nearWater && result.nearGreen) break;
+    // Фича расширена своим pad при индексации; mid, лежащий в пределах
+    // NATURE_NEAR_M от фичи, гарантированно попал в бакет(mid) — достаточно
+    // его одного, плюс «глобальные» гиганты.
+    const local = buckets.get(
+      `${Math.floor(mid[0] / CELL_DEG)},${Math.floor(mid[1] / CELL_DEG)}`,
+    );
+    const check = (entry: Indexed): void => {
+      const box = entry.box;
       if (
         mid[0] < box.minLat - pad.dLat ||
         mid[0] > box.maxLat + pad.dLat ||
         mid[1] < box.minLng - pad.dLng ||
         mid[1] > box.maxLng + pad.dLng
       ) {
-        continue;
+        return;
       }
       const d = distanceToArea(mid, box.geometry);
       if (d <= NATURE_NEAR_M) {
         if (box.kind === 'water') result.nearWater = true;
         else result.nearGreen = true;
+      }
+    };
+    if (local) {
+      for (const entry of local) {
+        if (result.nearWater && result.nearGreen) break;
+        check(entry);
+      }
+    }
+    if (!(result.nearWater && result.nearGreen)) {
+      for (const entry of globalEntries) {
+        if (result.nearWater && result.nearGreen) break;
+        check(entry);
       }
     }
     flags[edge.id] = result;

@@ -11,9 +11,10 @@ import {
   type LineWay,
 } from './types';
 
-/** Радиус поиска от бюджета: половина проходимого пути ×0.9. Потолок — 4500 м
- *  (10-часовой пеший поход: r=4 км отдаёт ~14k ways / 7 МБ за 2.4 с — живой замер). */
-export const LINE_MAX_RADIUS_M = 4500;
+/** Радиус поиска от бюджета: половина проходимого пути ×0.9. Потолок — 3000 м:
+ *  замер Москвы на 4.5 км дал 78k ways / 227k узлов / 17 с Overpass+parse —
+ *  слишком тяжело для serverless; 3 км даёт ~35k ways и ~6 с. */
+export const LINE_MAX_RADIUS_M = 3000;
 export function lineSearchRadiusMeters(budgetMinutes: number, speedKmh = 4.5): number {
   const half = (speedKmh * 1000 * budgetMinutes) / 60 / 2;
   return Math.round(Math.min(LINE_MAX_RADIUS_M, Math.max(500, half * 0.9)));
@@ -39,7 +40,9 @@ export function streetsQuery(center: LatLng, radiusMeters: number): string {
   return `[out:json][timeout:60];way["highway"](${s},${w},${n},${e});out tags geom;`;
 }
 
-/** Overpass QL: вода и зелень в радиусе. */
+/** Overpass QL: вода и зелень в радиусе. Реки (Волга, Ока) в OSM — relations
+ *  natural=water / waterway=river, без них ось «природа/вода» видит только
+ *  зелень (замер гида: 26 водных объектов, движок видел 12 ways). */
 export function natureQuery(center: LatLng, radiusMeters: number): string {
   const [s, w, n, e] = bboxOf(center, radiusMeters);
   const bb = `${s},${w},${n},${e}`;
@@ -47,7 +50,9 @@ export function natureQuery(center: LatLng, radiusMeters: number): string {
     '[out:json][timeout:60];',
     '(',
     `  way["natural"="water"](${bb});`,
-    `  way["waterway"~"^(riverbank|canal)$"](${bb});`,
+    `  way["waterway"~"^(riverbank|canal|river)$"](${bb});`,
+    `  relation["natural"="water"](${bb});`,
+    `  relation["waterway"~"^(riverbank|canal|river)$"](${bb});`,
     `  way["leisure"~"^(park|garden|greenfield)$"](${bb});`,
     `  way["landuse"~"^(forest|grass|meadow|recreation_ground)$"](${bb});`,
     ');',
@@ -55,11 +60,18 @@ export function natureQuery(center: LatLng, radiusMeters: number): string {
   ].join('\n');
 }
 
+interface OverpassGeometryPoint {
+  lat: number;
+  lon: number;
+}
+
 interface OverpassElement {
   type?: string;
   id?: number;
   tags?: Record<string, string>;
-  geometry?: { lat: number; lon: number }[];
+  geometry?: OverpassGeometryPoint[];
+  /** У relation members при out geom есть своя геометрия (polylines). */
+  members?: { type?: string; geometry?: OverpassGeometryPoint[] }[];
 }
 
 export interface OverpassPayload {
@@ -82,16 +94,14 @@ export function parseWays(payload: OverpassPayload): LineWay[] {
   return ways;
 }
 
-/** Ответ Overpass → природа (полигоны/линии). */
+/** Ответ Overpass → природа (полигоны/линии). Relation (Волга/Ока) даёт
+ *  несколько line-кусков через members[].geometry — это тоже water. */
 export function parseNature(payload: OverpassPayload): LineNatureFeature[] {
   const out: LineNatureFeature[] = [];
-  for (const el of payload.elements ?? []) {
-    if (el.type !== 'way') continue;
-    const tags = el.tags ?? {};
-    const geometry: LatLng[] = (el.geometry ?? []).map((p) => [p.lat, p.lon] as LatLng);
-    if (geometry.length < 2) continue;
+  const pushIfNature = (tags: Record<string, string>, geometry: LatLng[]): void => {
+    if (geometry.length < 2) return;
     const isWater =
-      tags.natural === 'water' || tags.waterway === 'riverbank' || tags.waterway === 'canal';
+      tags.natural === 'water' || tags.waterway === 'riverbank' || tags.waterway === 'canal' || tags.waterway === 'river';
     const isGreen =
       tags.leisure === 'park' ||
       tags.leisure === 'garden' ||
@@ -99,6 +109,24 @@ export function parseNature(payload: OverpassPayload): LineNatureFeature[] {
       ['forest', 'grass', 'meadow', 'recreation_ground'].includes(tags.landuse ?? '');
     if (isWater) out.push({ kind: 'water', geometry });
     else if (isGreen) out.push({ kind: 'green', geometry });
+  };
+
+  for (const el of payload.elements ?? []) {
+    const tags = el.tags ?? {};
+    if (el.type === 'way') {
+      const geometry: LatLng[] = (el.geometry ?? []).map((p) => [p.lat, p.lon] as LatLng);
+      pushIfNature(tags, geometry);
+      continue;
+    }
+    if (el.type === 'relation') {
+      // Собираем все member-полилинии relation в одну предельно общую:
+      // для проверки близости достаточно всем кускам быть water-геометрией.
+      for (const member of el.members ?? []) {
+        if (!member.geometry) continue;
+        const geometry: LatLng[] = member.geometry.map((p) => [p.lat, p.lon] as LatLng);
+        pushIfNature(tags, geometry);
+      }
+    }
   }
   return out;
 }
@@ -171,6 +199,8 @@ export interface LineOsmData {
 
 /** TTL in-memory кэша OSM-данных на инстанс (Vercel serverless). */
 const OSM_CACHE_TTL_MS = 10 * 60 * 1000;
+/** Жёсткий предел записей: одна зона 4-часового графа — десятки МБ. */
+const OSM_CACHE_MAX_ENTRIES = 6;
 const osmCache = new Map<string, { at: number; data: LineOsmData }>();
 
 function osmCacheKey(center: LatLng, radiusMeters: number): string {
@@ -198,9 +228,12 @@ export async function fetchLineOsmData(
     nature: parseNature(naturePayload),
   };
   osmCache.set(key, { at: Date.now(), data });
-  if (osmCache.size > 40) {
-    const now = Date.now();
-    for (const [k, v] of osmCache) if (now - v.at > OSM_CACHE_TTL_MS) osmCache.delete(k);
+  // Жёсткий LRU-предел: каждая запись — десятки МБ OSM-данных (4-часовой
+  // граф 78k ways), 40 свежих записей = OOM на инстансе Vercel. Держим 6.
+  while (osmCache.size > OSM_CACHE_MAX_ENTRIES) {
+    const oldest = osmCache.keys().next().value as string | undefined;
+    if (oldest === undefined) break;
+    osmCache.delete(oldest);
   }
   return data;
 }

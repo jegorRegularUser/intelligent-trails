@@ -130,7 +130,7 @@ export interface LineGraph {
 
 // --- Результат -----------------------------------------------------------------
 
-export type LineGateName = 'budget' | 'no_repeat' | 'length';
+export type LineGateName = 'budget' | 'no_repeat' | 'length' | 'arrival';
 
 export interface LineGate {
   gate: LineGateName;

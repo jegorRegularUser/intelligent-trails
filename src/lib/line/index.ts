@@ -97,23 +97,28 @@ export async function buildLine(
   const prepared = prepareGraph(graph, intent, nature ?? []);
 
   if (intent.form === 'a2b' && intent.end) {
-    // Граф ищем вокруг обоих концов: старт и финиш могут быть в километрах
-    // друг от друга (в отличие от петли, где всё в радиусе бюджета).
-    const spanRadius = Math.max(radius, Math.ceil(haversineMeters(start, intent.end) * 0.62) + 400);
+    // Граф ищем вокруг ОБОИХ концов: центр — середина отрезка, радиус —
+    // полудлина + запас. Раньше центр был на старте: при 7 км финиш
+    // оказывался вне bbox и привязывался к его границе за ~1 км до цели.
+    const direct = haversineMeters(start, intent.end);
+    const mid: LatLng = [(start[0] + intent.end[0]) / 2, (start[1] + intent.end[1]) / 2];
+    const spanRadius = Math.min(6000, Math.ceil(direct / 2) + Math.max(radius, 1500));
+    let a2bWays = ways;
+    let a2bNature = nature;
     if (spanRadius > radius) {
-      const span = await fetchLineOsmData(start, Math.min(spanRadius, 6000), options.overpass);
-      ways = span.ways;
-      nature = span.nature;
+      const span = await fetchLineOsmData(mid, spanRadius, options.overpass);
+      a2bWays = span.ways;
+      a2bNature = span.nature;
     }
-    const a2bGraph = buildStreetGraph(ways);
+    const a2bGraph = buildStreetGraph(a2bWays);
     if (a2bGraph.edges.length === 0) throw new LineError('EMPTY_GRAPH', 'Вокруг нет пешеходных улиц');
-    const a2bPrepared = prepareGraph(a2bGraph, intent, nature ?? []);
+    const a2bPrepared = prepareGraph(a2bGraph, intent, a2bNature ?? []);
     const startHit = nearestNode(a2bGraph, start);
     const endHit = nearestNode(a2bGraph, intent.end);
     if (!startHit || !endHit) throw new LineError('NO_ROUTE', 'Нет узлов графа у концов');
     const path = findPath(a2bGraph, a2bPrepared, startHit.node, endHit.node);
     if (!path) throw new LineError('NO_ROUTE', 'Нет связного пути между концами');
-    return planFromPath(a2bGraph, a2bPrepared, path, intent.budgetMinutes);
+    return planFromPath(a2bGraph, a2bPrepared, path, intent.budgetMinutes, intent.end);
   }
 
   // Петля: старт → ближайший узел.

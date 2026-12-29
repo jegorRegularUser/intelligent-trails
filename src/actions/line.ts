@@ -41,6 +41,8 @@ export interface BuildLineResponse {
 }
 
 const CACHE_TTL_MS = 10 * 60 * 1000;
+/** Жёсткий предел записей кэша планов (каждая — LinePlan с геометрией ≥10 КБ). */
+const CACHE_MAX_ENTRIES = 40;
 const cache = new Map<string, { at: number; plan: LinePlan }>();
 
 function cacheKey(input: BuildLineInput, intent: LineIntent): string {
@@ -100,10 +102,23 @@ async function geocodeAddress(address: string | undefined): Promise<[number, num
 
 export async function buildLineAction(input: BuildLineInput): Promise<BuildLineResponse> {
   try {
-    if (!Array.isArray(input.start) || input.start.length !== 2) {
+    // Валидация координат: NaN/Infinity/строки/вне диапазона → Overpass с
+    // битым bbox и «NaN» в ключе кэша (найдено ревизором).
+    const finiteCoord = (p: unknown): p is [number, number] =>
+      Array.isArray(p) &&
+      p.length === 2 &&
+      Number.isFinite(p[0]) &&
+      Number.isFinite(p[1]) &&
+      Math.abs(p[0]) <= 90 &&
+      Math.abs(p[1]) <= 180;
+    if (!finiteCoord(input.start)) {
       return { ok: false, error: 'Нужна координата старта' };
     }
-    let parsed = parseIntentText(input.text ?? '', input.budgetMinutes ?? 60);
+    if (input.end !== undefined && !finiteCoord(input.end)) {
+      return { ok: false, error: 'Некорректная точка назначения' };
+    }
+    const text = (input.text ?? '').slice(0, 500);
+    let parsed = parseIntentText(text, input.budgetMinutes ?? 60);
     // Число из UI (поле «Своё время»/чип) — явный выбор: оно главнее текста.
     // Клиент синхронизирует поле с временем из текста, поэтому расхождение
     // значит, что человек поправил число руками.
@@ -143,11 +158,13 @@ export async function buildLineAction(input: BuildLineInput): Promise<BuildLineR
     }
 
     const plan = await buildLine(start, intent);
+    // Жёсткий LRU-предел: при переполнении выкидываем САМУЮ СТАРУЮ запись
+    // (раньше удалялись только протухшие — при свежем кэше размер не ограничен).
     cache.set(key, { at: Date.now(), plan });
-    // Чистим старые записи, чтобы карта не росла бесконечно
-    if (cache.size > 60) {
-      const now = Date.now();
-      for (const [k, v] of cache) if (now - v.at > CACHE_TTL_MS) cache.delete(k);
+    while (cache.size > CACHE_MAX_ENTRIES) {
+      const oldest = cache.keys().next().value as string | undefined;
+      if (oldest === undefined) break;
+      cache.delete(oldest);
     }
     return { ok: true, plan, intent: stripEnd(intent, parsed) };
   } catch (e) {

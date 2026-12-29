@@ -25,6 +25,7 @@ import {
   computeEdgeNature,
   edgeCost,
   edgeSpeedMetersPerMinute,
+  noiseFactor,
   type EdgeNature,
 } from './weights';
 
@@ -96,6 +97,9 @@ export function dijkstra(
   targetNode: number,
   edgeCosts: number[],
   edgeMinutes: number[],
+  /** Опциональная допустимая эвристика (A*): нижняя оценка стоимости от узла
+   *  до цели. near-ноль = обычный Dijkstra. */
+  heuristic?: (node: number) => number,
 ): RouteSearch | null {
   const n = graph.nodes.length;
   const dist = new Float64Array(n).fill(Infinity);
@@ -103,22 +107,23 @@ export function dijkstra(
   const prevEdge = new Int32Array(n).fill(-1);
   const heap = new MinHeap();
   dist[startNode] = 0;
-  heap.push(0, startNode);
+  heap.push(heuristic ? heuristic(startNode) : 0, startNode);
 
   while (heap.size > 0) {
     const top = heap.pop()!;
     const node = top.value;
-    if (top.key > dist[node]) continue;
+    const d = dist[node];
+    if (top.key > d + (heuristic ? heuristic(node) : 0) + 1e-12) continue;
     if (node === targetNode) break;
     for (const edgeId of graph.adjacency[node]) {
       const edge = graph.edges[edgeId];
       const next = edge.from === node ? edge.to : edge.from;
-      const nd = dist[node] + edgeCosts[edgeId];
+      const nd = d + edgeCosts[edgeId];
       if (nd < dist[next]) {
         dist[next] = nd;
         prevNode[next] = node;
         prevEdge[next] = edgeId;
-        heap.push(nd, next);
+        heap.push(nd + (heuristic ? heuristic(next) : 0), next);
       }
     }
   }
@@ -317,7 +322,8 @@ export function findLoops(
 
   for (const radiusFactor of radiusFactors) {
     for (const rotation of rotations) {
-      const radius = rad * radiusFactor;
+      // radiusFactor до 1.5 не должен выходить за радиус графа/Overpass.
+      const radius = Math.min(options.maxRadiusMeters ?? 4500, rad * radiusFactor);
       const angles: number[] = [];
       for (let i = 0; i < corners; i++) angles.push(normalizeAngle(rotation + (i * 2 * Math.PI) / corners));
       // Вейпоинты в порядке обхода по часовой стрелке от севера
@@ -332,7 +338,7 @@ export function findLoops(
       }
       if (waypoints.length < 2) continue;
 
-      // Пути между последовательными узлами
+      // Пути между последовательными узлами.
       const chain = [startNode, ...waypoints.map((w) => w.node as number), startNode];
       const paths: RouteSearch[] = [];
       let chainOk = true;
@@ -340,12 +346,19 @@ export function findLoops(
       // «лепесток» старт→в1 и обратный вK→старт идут по одной улице
       // (на сетке — тот же проход туда-обратно).
       const usedCount = new Map<number, number>();
+      // A*: допустимая эвристика — нижняя оценка времени до цели (прямое
+      // расстояние / скорость). Реальные стоимости ≥ времени, поэтому не
+      // переоценка; на 4-часовом графе (271k рёбер) A* резко режет работу.
+      const speedMPerMin = edgeSpeedMetersPerMinute(intent);
+      let legTarget: LatLng = center;
+      const heuristic = (node: number): number => haversineMeters(graph.nodes[node].point, legTarget) / speedMPerMin;
       for (let i = 0; i + 1 < chain.length; i++) {
+        legTarget = graph.nodes[chain[i + 1]].point;
         const legCosts =
           usedCount.size === 0
             ? prepared.costs
             : prepared.costs.map((c, id) => (usedCount.has(id) ? c * (3 + usedCount.get(id)!) : c));
-        const p = dijkstra(graph, chain[i], chain[i + 1], legCosts, prepared.minutes);
+        const p = dijkstra(graph, chain[i], chain[i + 1], legCosts, prepared.minutes, heuristic);
         if (!p) {
           chainOk = false;
           break;
@@ -396,12 +409,19 @@ export function findLoops(
   // Гейт бюджета важнее всего: кандидат вне коридора [0.85, 1.15]·B
   // штрафуется сильно, внутри — выбираем ближайшего к бюджету и «приятного»
   // (низкая стоимость на метр) и без повторов улиц.
+  //
+  // Раньше quality = cost/distance (~0.009–0.015) сравнивался с 1 — член
+  // вырождался в константу −9.9, и «приятность» не влияла на выбор (гид:
+  // проиграл вариант с 85.6% зелени). Нормируем на нейтральную цену
+  // (1 / скорость), тогда quality/neutral = 1 для «обычной» улицы.
+  const neutralQuality = 1 / edgeSpeedMetersPerMinute(intent);
   const score = (c: CycleCandidate): number => {
     const dev = Math.abs(c.cycle.minutes - budgetMinutes);
     const inCorridor = c.cycle.minutes >= budgetMinutes * 0.85 && c.cycle.minutes <= budgetMinutes * 1.15;
     const rep = repeatShare(graph, c.cycle.edgeIds);
     const repeatPenalty = rep <= 0.2 ? 0 : (rep - 0.2) * 200;
-    return (inCorridor ? 0 : 1000 + dev * 10) + dev + (c.quality - 1) * 10 + repeatPenalty;
+    const pleasant = (c.quality / neutralQuality - 1) * 25;
+    return (inCorridor ? 0 : 1000 + dev * 10) + dev * 0.5 + pleasant + repeatPenalty;
   };
   candidates.sort((a, b) => score(a) - score(b));
   return candidates.slice(0, maxPlans).map((c) => c.cycle);
@@ -437,7 +457,8 @@ export function findPath(
 
 // --- Гейты и план ---------------------------------------------------------------
 
-/** Доля повторного прохождения одной улицы (по ребрам) — повторное прохождение >20% провал. */
+/** Доля ЛИШНИХ метров по повторно пройденным рёбрам (repeated/total).
+ *  Раньше считалась вся длина повторных рёбер дважды и завышала процент. */
 export function repeatShare(graph: LineGraph, edgeIds: number[]): number {
   if (edgeIds.length === 0) return 0;
   const counts = new Map<number, number>();
@@ -446,7 +467,8 @@ export function repeatShare(graph: LineGraph, edgeIds: number[]): number {
   let total = 0;
   for (const id of edgeIds) {
     total += graph.edges[id].lengthMeters;
-    if ((counts.get(id) ?? 0) > 1) repeated += graph.edges[id].lengthMeters;
+    const c = counts.get(id) ?? 0;
+    if (c > 1) repeated += (c - 1) * graph.edges[id].lengthMeters;
   }
   return total === 0 ? 0 : repeated / total;
 }
@@ -494,13 +516,13 @@ export function sharesOf(
   let total = 0;
   let natureLen = 0;
   let quietLen = 0;
+  // quietShare — доля тихих улиц: ступени/трек не «тихие» (гид: 99% тишины
+  // при 14% лестниц). Считаем по noiseFactor < 1.2, а не по списку классов.
   for (const id of edgeIds) {
     const edge = graph.edges[id];
     total += edge.lengthMeters;
     if (nature[id]?.nearGreen || nature[id]?.nearWater) natureLen += edge.lengthMeters;
-    if (['footway', 'path', 'pedestrian', 'living_street', 'residential', 'service', 'steps', 'track'].includes(edge.highway)) {
-      quietLen += edge.lengthMeters;
-    }
+    if (noiseFactor(edge) < 1.2) quietLen += edge.lengthMeters;
   }
   return {
     natureShare: total === 0 ? 0 : natureLen / total,
@@ -557,6 +579,7 @@ export function planFromPath(
   prepared: PreparedGraph,
   path: PathResult,
   budgetMinutes: number,
+  targetEnd?: LatLng,
 ): LinePlan {
   const shares = sharesOf(graph, path.edgeIds, prepared.nature);
   const { gates, allGatesPass } = evaluateLineGates(
@@ -567,13 +590,24 @@ export function planFromPath(
     budgetMinutes,
     false,
   );
+  // Гейт прибытия: линия А→Б обязана закончиться у цели (≤100 м), а не на
+  // границе графа за километр до неё (найдено гидом: endSnap 993 м, а гейты PASS).
+  if (targetEnd && path.geometry.length > 0) {
+    const last = path.geometry[path.geometry.length - 1];
+    const arrivalMeters = haversineMeters(last, targetEnd);
+    gates.push({
+      gate: 'arrival',
+      pass: arrivalMeters <= 100,
+      detail: `до цели ${Math.round(arrivalMeters)} м`,
+    });
+  }
   return {
     geometry: path.geometry,
     distanceMeters: path.distanceMeters,
     durationMinutes: path.minutes,
     loop: false,
     gates,
-    allGatesPass,
+    allGatesPass: gates.every((g) => g.pass),
     natureShare: shares.natureShare,
     quietShare: shares.quietShare,
     alternatives: [],

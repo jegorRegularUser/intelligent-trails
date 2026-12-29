@@ -93,24 +93,30 @@ export function parsePace(text: string): LinePace | null {
   return null;
 }
 
-/** Форма А→Б: «от X до Y», «из X в Y», «from X to Y». Границы — строки. */
+/** Форма А→Б: «от X до Y», «из X в Y», «from X to Y». Границы — строки.
+ *  Числовые/временные фрагменты («от 30 до 60 минут») — не адреса: такие
+ *  совпадения отсекаются, иначе два бессмысленных геокод-запроса и
+ *  recognised.form=true враньё (найдено ревизором). */
 export function parseForm(text: string): { form: 'a2b'; from?: string; to?: string } | null {
   const t = normalizeText(text);
+  const looksLikeNumber = (s: string): boolean =>
+    /^\d/.test(s.trim()) || /^\d+\s*(мин|час|ч|min|h)/.test(s.trim()) || /^(пол.?час|час|минут)/.test(s.trim());
   const ru = t.match(/(?:^|\s)(?:от|из)\s+(.+?)\s+(?:до|в)\s+(.+?)(?:[.,;!?]|$)/);
-  if (ru && ru[1].trim() && ru[2].trim()) {
+  if (ru && ru[1].trim() && ru[2].trim() && !looksLikeNumber(ru[1]) && !looksLikeNumber(ru[2])) {
     return { form: 'a2b', from: ru[1].trim(), to: ru[2].trim() };
   }
   const en = t.match(/\bfrom\s+(.+?)\s+to\s+(.+?)(?:[.,;!?]|$)/);
-  if (en && en[1].trim() && en[2].trim()) {
+  if (en && en[1].trim() && en[2].trim() && !looksLikeNumber(en[1]) && !looksLikeNumber(en[2])) {
     return { form: 'a2b', from: en[1].trim(), to: en[2].trim() };
   }
   return null;
 }
 
-/** Рельеф: словарь (модель может перебить). */
+/** Рельеф: словарь (модель может перебить). Негация («не хочу лестниц»,
+ *  «без лестниц») → flat; «лестница» не должна матчиться как «лес». */
 export function parseRelief(text: string): { relief: LineRelief; explicit: boolean } {
   const t = normalizeText(text);
-  if (/без\s+(?:подъем|уклон|горк|лестниц)|ровн|плоск|максимально\s+ровн|flat|no\s+(?:hills?|stairs|climbs?)/.test(t)) {
+  if (/без\s+(?:подъем|уклон|горк|лестниц)|не\s+хочу\s+(?:подъем|уклон|горк|лестниц)|ровн|плоск|максимально\s+ровн|flat|no\s+(?:hills?|stairs|climbs?)/.test(t)) {
     return { relief: 'flat', explicit: true };
   }
   if (/(?:с\s+)?подъем|в\s+горк|на\s+горк|горку|холм|лестниц|climb|uphill|hills?/.test(t)) {
@@ -119,7 +125,9 @@ export function parseRelief(text: string): { relief: LineRelief; explicit: boole
   return { relief: 'any', explicit: false };
 }
 
-/** Смысловые оси словарём (fallback без модели и для тестов). */
+/** Смысловые оси словарём (fallback без модели и для тестов).
+ *  Границы слов — чтобы «лестница» не матчилась как «лес», «провода» как
+ *  «вода» (найдено ревизором). Инверсия смысла («шумную улицу») — не тишина. */
 export function parseAxesByKeywords(text: string): {
   quiet: number;
   courtyard: number;
@@ -130,11 +138,15 @@ export function parseAxesByKeywords(text: string): {
   let courtyard = 0;
   let nature = 0;
 
-  if (/тих|покой|без\s+шум|не\s+шумн|шумн|оживлен|людн|магистрал|проспект|без\s+машин|quiet|calm|noise|busy|traffic/.test(t)) {
-    quiet = /не\s+шумн|без\s+шум|без\s+машин|quiet|calm|no\s+noise/.test(t) ? 0.9 : 0.7;
-  }
+  const wantsQuiet = /тих|покой|без\s+шум|не\s+шумн|без\s+машин|без\s+люд|quiet|calm|no\s+noise|no\s+traffic/.test(t);
+  // «хочу шумную улицу» / «где оживлённо» — не тишина (инверсия смысла).
+  const wantsLoud = /(?:хочу|люблю|давай|побольше|нужн\w*)\s+(?:шумн|оживлен|людн|магистрал|проспект)|шумн\w*\s+улиц|оживленн|(?:больше|побольше)\s+люд|busy\s+street|lively/.test(t);
+  if (wantsQuiet) quiet = 0.9;
+  else if (!wantsLoud && /шумн|оживлен|людн|магистрал|проспект|noise|busy|traffic/.test(t)) quiet = 0.7;
+
   if (/двор|домашн|уютн|тихие\s+улиц|закоулк|переулк|courtyard|backstreet|alley/.test(t)) courtyard = 0.8;
-  if (/парк|зелен|природ|вода|набережн|река|пруд|озер|лес|сквер|nature|park|water|river|green|forest|lake/.test(t)) {
+  if (/(?:^|[^а-я])(?:парк|зелен|природ|вод|набережн|рек|пруд|озер|сквер)|(?:^|[^a-z])(?:nature|park|water|river|green|forest|lake)/.test(t)
+    && !/лестниц|провод|вход|выход|переход|заход|подход|отход|вывод|довод|привод|школьн/.test(t)) {
     nature = /набережн|вдоль\s+воды|у\s+воды|river|water/.test(t) ? 0.9 : 0.7;
   }
   return { quiet, courtyard, nature };
