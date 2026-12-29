@@ -273,6 +273,9 @@ export function findLoops(
     let best = -1;
     let bestD = Infinity;
     for (let i = 0; i < graph.nodes.length; i++) {
+      // Только узлы компоненты старта: за рекой/у обрыва ближайший узел может
+      // быть отрезан → Dijkstra вернёт null и вариант бракуется.
+      if (!reachable.has(i)) continue;
       const q = graph.nodes[i].point;
       const dLat = (q[0] - p[0]) * 111320;
       const dLng = (q[1] - p[1]) * 111320 * Math.cos((center[0] * Math.PI) / 180);
@@ -287,6 +290,22 @@ export function findLoops(
     return res;
   };
   const nearestCache = new Map<string, { node: number; distanceMeters: number } | null>();
+  // Компонента связности старта: вейпоинты берём только из неё.
+  const reachable = new Set<number>();
+  {
+    const stack = [startNode];
+    reachable.add(startNode);
+    while (stack.length) {
+      const n = stack.pop()!;
+      for (const eid of graph.adjacency[n]) {
+        const other = graph.edges[eid].from === n ? graph.edges[eid].to : graph.edges[eid].from;
+        if (!reachable.has(other)) {
+          reachable.add(other);
+          stack.push(other);
+        }
+      }
+    }
+  }
 
   // Кандидаты вариантов: радиус сетки = доля бюджета; частота шага даёт
   // шанс попасть в коридор 0.85..1.15 с первого перебора.
