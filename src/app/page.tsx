@@ -16,8 +16,8 @@ export async function generateMetadata(): Promise<Metadata> {
       ? "Генератор прогулок по реальным улицам"
       : "A walk generator on real streets",
     description: ru
-      ? "Скажите, сколько у вас времени — и получите готовую пешеходную петлю с осмысленными остановками и честным таймингом."
-      : "Tell it how much time you have — get a ready walking loop with meaningful stops and honest timing.",
+      ? "Напиши своими словами, как хочешь гулять, — и сайт найдёт линию по реальным улицам города: время, дистанция, другие варианты."
+      : "Say in your own words how you want to walk — and the site finds a line through the city: time, distance, other variants.",
   };
 }
 
