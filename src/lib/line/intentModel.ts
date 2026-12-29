@@ -128,7 +128,9 @@ let anchorsPromise: Promise<{
   relief: Record<'climb' | 'flat', Vec[]>;
 }> | null = null;
 
-/** Загрузка модели и предрасчёт якорей. Вызывается лениво из UI. */
+/** Загрузка модели и предрасчёт якорей. Вызывается лениво из UI.
+ *  При reject промис сбрасывается в null — одна сетевая ошибка не должна
+ *  навсегда выключать модель (найдено ревизором). */
 async function getExtractor(): Promise<FeatureExtractor> {
   if (!extractorPromise) {
     extractorPromise = (async () => {
@@ -136,6 +138,9 @@ async function getExtractor(): Promise<FeatureExtractor> {
       const pipe = await pipeline('feature-extraction', MODEL_ID, { dtype: DTYPE });
       return pipe as unknown as FeatureExtractor;
     })();
+    extractorPromise.catch(() => {
+      extractorPromise = null;
+    });
   }
   return extractorPromise;
 }
@@ -169,18 +174,21 @@ async function getAnchorVectors() {
       const neutral = take(NEUTRAL.length);
       return { anchors: { quiet, courtyard, nature }, neutral, relief: { climb, flat } };
     })();
+    anchorsPromise.catch(() => {
+      anchorsPromise = null;
+    });
   }
   return anchorsPromise;
 }
 
-/** Прогрев: начать грузить модель (вызывать при фокусе в поле ввода). */
+/** Прогрев: начать грузить модель И якоря (вызывать при фокусе в поле ввода). */
 export function warmupIntentModel(): void {
-  void getExtractor().catch(() => {});
+  void getAnchorVectors().catch(() => {});
 }
 
 /** Готова ли модель уже (без загрузки). */
 export function isIntentModelLoaded(): boolean {
-  return anchorsPromise !== null;
+  return extractorPromise !== null;
 }
 
 /**
