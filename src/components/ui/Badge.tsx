@@ -5,7 +5,7 @@ const badgeVariants = {
   default: "bg-slate-100 text-slate-700 border-[#cbbd9f]",
   primary: "bg-brand-100 text-brand-700 border-brand-200",
   secondary: "bg-blue-100 text-blue-700 border-blue-200",
-  success: "bg-green-100 text-green-700 border-green-200",
+  success: "bg-[#f1e8d2] text-atlas-ink border-[#cbbd9f]",
   warning: "bg-yellow-100 text-yellow-700 border-yellow-200",
   danger: "bg-red-100 text-red-700 border-red-200",
 };

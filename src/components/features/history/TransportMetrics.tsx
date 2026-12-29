@@ -25,7 +25,7 @@ export function TransportMetrics({ byTransport }: TransportMetricsProps) {
   }
 
   const TRANSPORT_CONFIG: Record<RoutingMode, { icon: any; labelKey: string; color: string }> = {
-    pedestrian: { icon: Footprints, labelKey: "transportPedestrian", color: "text-green-600" },
+    pedestrian: { icon: Footprints, labelKey: "transportPedestrian", color: "text-atlas-ink" },
     bicycle: { icon: Bike, labelKey: "transportBicycle", color: "text-blue-600" },
     auto: { icon: Car, labelKey: "transportAuto", color: "text-orange-600" },
     masstransit: { icon: Bus, labelKey: "transportMasstransit", color: "text-purple-600" },

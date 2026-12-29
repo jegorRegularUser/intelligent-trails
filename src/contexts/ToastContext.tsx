@@ -26,7 +26,7 @@ interface ToastContextType {
 
 const TOAST_STYLES: Record<ToastType, { container: string; icon: typeof CheckCircle2 }> = {
   success: {
-    container: "bg-[#fbf8ee] border border-emerald-200 text-emerald-900 shadow-emerald-100/50",
+    container: "bg-[#fbf8ee] border border-[#cbbd9f] text-atlas-ink shadow-card",
     icon: CheckCircle2,
   },
   error: {
@@ -44,7 +44,7 @@ const TOAST_STYLES: Record<ToastType, { container: string; icon: typeof CheckCir
 };
 
 const ICON_COLORS: Record<ToastType, string> = {
-  success: "text-emerald-500",
+  success: "text-atlas-accent",
   error: "text-red-500",
   warning: "text-amber-500",
   info: "text-brand-500",
