@@ -20,7 +20,9 @@ const BUILDING_SOURCE = 'walk-building';
 const BUILDING_LAYER = 'walk-building-line';
 
 /** Бренд-600 из globals.css: интерактивный зелёный, читается на positron. */
-const BRAND_600 = '#047857';
+// Атлас: линия — чернила (#182a3c) с бумажной обводкой (#f4efe2), см. style.ts ATLAS.
+const LINE_INK = '#182a3c';
+const PAPER = '#f4efe2';
 
 const EMPTY_COLLECTION = { type: 'FeatureCollection' as const, features: [] };
 
@@ -116,7 +118,7 @@ export function useMapRoute(map: MaplibreMap | null, state: MapRouteState): void
           type: 'line',
           source: ROUTE_SOURCE,
           layout: { 'line-cap': 'round', 'line-join': 'round' },
-          paint: { 'line-color': '#ffffff', 'line-width': 9, 'line-opacity': 0.9 },
+          paint: { 'line-color': PAPER, 'line-width': 10, 'line-opacity': 0.95 },
         });
       }
       if (!map.getLayer(ROUTE_LINE_LAYER)) {
@@ -125,7 +127,7 @@ export function useMapRoute(map: MaplibreMap | null, state: MapRouteState): void
           type: 'line',
           source: ROUTE_SOURCE,
           layout: { 'line-cap': 'round', 'line-join': 'round' },
-          paint: { 'line-color': BRAND_600, 'line-width': 6, 'line-opacity': 0.95 },
+          paint: { 'line-color': LINE_INK, 'line-width': 5.5, 'line-opacity': 0.95 },
         });
       }
       if (!map.getSource(BUILDING_SOURCE)) {
@@ -136,7 +138,7 @@ export function useMapRoute(map: MaplibreMap | null, state: MapRouteState): void
           id: BUILDING_LAYER,
           type: 'line',
           source: BUILDING_SOURCE,
-          paint: { 'line-color': BRAND_600, 'line-width': 3, 'line-opacity': 0.85, 'line-dasharray': [2, 2.5] },
+          paint: { 'line-color': LINE_INK, 'line-width': 3, 'line-opacity': 0.85, 'line-dasharray': [2, 2.5] },
         });
       }
       const pending = latestGeometryRef.current;

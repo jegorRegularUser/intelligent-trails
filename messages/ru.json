@@ -96,7 +96,18 @@
     "shareCta": "Поделиться",
     "shareCopied": "Ссылка на прогулку скопирована",
     "shareFailed": "Не удалось поделиться — попробуйте ещё раз",
-    "routeRestored": "Маршрут восстановлен из ссылки: остановки и время на месте"
+    "routeRestored": "Маршрут восстановлен из ссылки: остановки и время на месте",
+    "lineScreenTitle": "Куда и как гулять?",
+    "lineScreenSubtitle": "Напиши своими словами — время и место подберём сами.",
+    "linePlaceholder": "Например: тихо, без шумных улиц, минут 45",
+    "lineTime45": "45 мин",
+    "lineStartLegend": "Откуда пойдём",
+    "lineStartPlaceholder": "Адрес или место",
+    "lineStartCta": "Найти прогулку",
+    "lineBuildingCta": "Ищу линию…",
+    "lineAnotherVariant": "Другой вариант",
+    "lineGoCta": "В путь",
+    "lineBuildError": "Не получилось построить прогулку — попробуй ещё раз"
   },
   "BuilderSidebar": {
     "title": "План прогулки",

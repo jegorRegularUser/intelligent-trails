@@ -124,3 +124,29 @@
     animation: none;
   }
 }
+/* --- Дизайн «картографический атлас» (2026-12-29) --- */
+@theme {
+  /* Бумага, чернила, акценты атласа — единые токены с maplibre/style.ts ATLAS */
+  --color-atlas-paper: #f4efe2;
+  --color-atlas-paper-deep: #e9e1cd;
+  --color-atlas-land: #efe8d6;
+  --color-atlas-building: #e4dbc4;
+  --color-atlas-water: #b6cdd3;
+  --color-atlas-green: #ccd9b7;
+  --color-atlas-ink: #182a3c;
+  --color-atlas-ink-muted: #55606b;
+  --color-atlas-accent: #bc3a10;
+  --color-atlas-accent2: #1d6fa5;
+  --color-atlas-line: #cbbd9f;
+}
+
+/* Фирменные шрифты атласа (подключены в layout.tsx) */
+.font-atlas-display {
+  font-family: var(--font-atlas-display), var(--font-golos), ui-sans-serif, sans-serif;
+}
+.font-atlas-body {
+  font-family: var(--font-atlas-body), var(--font-golos), ui-sans-serif, sans-serif;
+}
+.font-atlas-mono {
+  font-family: var(--font-atlas-mono), ui-monospace, monospace;
+}

@@ -121,7 +121,7 @@ export function RoutePanel({ children, className, header, isNavigationOpen = fal
   return (
     <div
       className={cn(
-        "bg-white z-40 flex flex-col overflow-hidden transition-[height] duration-300 ease-in-out",
+        "bg-atlas-paper z-40 flex flex-col overflow-hidden transition-[height] duration-300 ease-in-out",
 
         // --- МОБИЛЬНАЯ ВЕРСИЯ ---
         "fixed bottom-0 left-0 right-0 rounded-t-3xl border-t border-slate-200 shadow-[0_-10px_40px_rgba(0,0,0,0.12)]",
@@ -135,7 +135,7 @@ export function RoutePanel({ children, className, header, isNavigationOpen = fal
         // --- ДЕСКТОПНАЯ ВЕРСИЯ ---
         "md:top-24 md:bottom-6 md:left-6 md:right-auto md:w-[420px] md:rounded-3xl md:h-auto md:max-h-none md:pointer-events-none",
         webglDown && "md:right-6 md:w-auto",
-        "md:border md:border-slate-200 md:shadow-float",
+        "md:border md:border-[#cbbd9f] md:shadow-float",
 
         // iPhone safe area — непрозрачный фон закрывает карту внизу
         "pb-[env(safe-area-inset-bottom,0px)]",
@@ -146,7 +146,7 @@ export function RoutePanel({ children, className, header, isNavigationOpen = fal
     >
       {/* Ручка + хедер: тап для разворота/сворачивания, свайп — по высотам M3 */}
       <div
-        className="cursor-pointer md:cursor-default shrink-0 bg-white z-10 md:pointer-events-auto touch-none"
+        className="cursor-pointer md:cursor-default shrink-0 bg-atlas-paper z-10 md:pointer-events-auto touch-none"
         onClick={handleToggle}
         onPointerDown={handlePointerDown}
         onPointerUp={handlePointerUp}
@@ -162,7 +162,7 @@ export function RoutePanel({ children, className, header, isNavigationOpen = fal
         </div>
 
         {header && (
-          <div className="px-6 pb-4 pt-2 md:pt-6 border-b border-slate-100 flex justify-between items-center">
+          <div className="px-6 pb-4 pt-2 md:pt-6 border-b border-[#cbbd9f]/60 flex justify-between items-center">
             {header}
           </div>
         )}

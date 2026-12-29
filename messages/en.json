@@ -96,7 +96,18 @@
     "shareCta": "Share",
     "shareCopied": "Walk link copied",
     "shareFailed": "Couldn't share — please try again",
-    "routeRestored": "Route restored from the link: stops and timing are intact"
+    "routeRestored": "Route restored from the link: stops and timing are intact",
+    "lineScreenTitle": "How do you want to walk?",
+    "lineScreenSubtitle": "Say it in your own words — we will pick the time and place.",
+    "linePlaceholder": "For example: quiet, away from busy streets, about 45 minutes",
+    "lineTime45": "45 min",
+    "lineStartLegend": "Where from",
+    "lineStartPlaceholder": "Address or place",
+    "lineStartCta": "Find a walk",
+    "lineBuildingCta": "Finding a line…",
+    "lineAnotherVariant": "Another variant",
+    "lineGoCta": "Go",
+    "lineBuildError": "Could not build the walk — try again"
   },
   "Builder": {
     "title": "Intelligent Route Planner",

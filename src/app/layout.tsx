@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Golos_Text, Unbounded } from "next/font/google";
+import { Golos_Text, Unbounded, Oswald, IBM_Plex_Sans, IBM_Plex_Mono, Neucha } from "next/font/google";
 import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getMessages } from 'next-intl/server';
 import { Navigation } from '@/components/layout/Navigation';
@@ -23,6 +23,33 @@ const golos = Golos_Text({
 const unbounded = Unbounded({
   subsets: ["latin", "cyrillic"],
   variable: "--font-unbounded",
+  display: "swap",
+});
+
+// Шрифты дизайна «картографический атлас» (как на лендинге егора): Oswald —
+// дисплейные заголовки, IBM Plex Sans — текст, IBM Plex Mono — метки и цифры,
+// Neucha — рукописные пометки.
+const oswald = Oswald({
+  subsets: ["latin", "cyrillic"],
+  variable: "--font-atlas-display",
+  display: "swap",
+});
+const plexSans = IBM_Plex_Sans({
+  subsets: ["latin", "cyrillic"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-atlas-body",
+  display: "swap",
+});
+const plexMono = IBM_Plex_Mono({
+  subsets: ["latin", "cyrillic"],
+  weight: ["400", "500", "600"],
+  variable: "--font-atlas-mono",
+  display: "swap",
+});
+const neucha = Neucha({
+  subsets: ["latin", "cyrillic"],
+  weight: "400",
+  variable: "--font-atlas-hand",
   display: "swap",
 });
 
@@ -77,7 +104,7 @@ export default async function RootLayout({
   }
 
   return (
-    <html lang={locale} className={`${golos.variable} ${unbounded.variable}`}>
+    <html lang={locale} className={`${golos.variable} ${unbounded.variable} ${oswald.variable} ${plexSans.variable} ${plexMono.variable} ${neucha.variable}`}>
       <body className="font-sans antialiased">
         <SessionProvider>
           <NextIntlClientProvider messages={messages}>

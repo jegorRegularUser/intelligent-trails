@@ -1,0 +1,193 @@
+// src/lib/line/intent.ts
+// Разбор свободного текста на оси намерения (docs/PRODUCT.md «Оси намерения»).
+// Часть без модели: время (числа, «час», «полтора»), форма А→Б («от…до…»),
+// темп (медленно/быстро) — регулярками. Смысловые оси (тишина, дворовость,
+// природа, рельеф) — через якорные фразы: в браузере их размешивает
+// embedding-модель (intentModel.ts), офлайн/без модели — словарь ключевых
+// слов ниже. Модуль чисто синхронный, без сети и DOM.
+
+import { defaultIntent, type LineIntent, type LinePace, type LineRelief } from './types';
+
+export interface ParsedIntent extends LineIntent {
+  /** Что удалось вытащить из текста (для отладки и UI-подсказок). */
+  recognized: {
+    budget: boolean;
+    form: boolean;
+    pace: boolean;
+    quiet: boolean;
+    courtyard: boolean;
+    nature: boolean;
+    relief: boolean;
+  };
+}
+
+const MIN_BUDGET = 10;
+const MAX_BUDGET = 240;
+
+/** Нормализация: нижний регистр, ё → е, пробелы схлопнуть. */
+export function normalizeText(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/ё/g, 'е')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** Часы из фрагмента: «1.5», «полтора», «1,5», «1 30», «час». */
+function parseHoursNumber(raw: string): number | null {
+  const n = raw.match(/(\d+(?:[.,]\d+)?)/);
+  if (n) return Number.parseFloat(n[1].replace(',', '.'));
+  return null;
+}
+
+/** Время из текста в минутах. Русский + английский. */
+export function parseBudgetMinutes(text: string): number | null {
+  const t = normalizeText(text);
+  // Кириллица не входит в JS-\b (word boundary ASCII-only), поэтому границы
+  // слов задаём явным классом: конец строки/пунктуация/пробел.
+  const end = '(?=$|[\\s.,;!?])';
+
+  // «N ч M мин»: 1 ч 30 мин — проверяем раньше «M мин», иначе матчится хвост.
+  const combo = t.match(/(\d+)\s*(?:ч|h)\s*(\d+)\s*(?:мин|m)/);
+  if (combo) return clampBudget(Number(combo[1]) * 60 + Number(combo[2]));
+
+  // «N минут» / «N мин» / «N min» / «N minutes»
+  const minutes = t.match(new RegExp(`(\\d+)\\s*(?:минут[аы]?|мин|minutes?|min)${end}`));
+  if (minutes) return clampBudget(Number(minutes[1]));
+
+  // «полтора часа» / «пол часа» → 90/30
+  if (/полтора\s*час|hour and a half|1\.5\s*h/.test(t)) return 90;
+  if (/пол\s*час|half an hour|полчаса/.test(t)) return 30;
+
+  // «N часа» / «N часов» / «N час» / «N hours» / «N h»
+  const hours = t.match(new RegExp(`(\\d+(?:[.,]\\d+)?)\\s*(?:часа?|часов|hours?|h)${end}`));
+  if (hours) {
+    const h = parseHoursNumber(hours[1]);
+    if (h !== null) return clampBudget(Math.round(h * 60));
+  }
+  // «час» без числа → 60
+  if (/(?:^|\s)час(?:$|\s|[.,;!?])|an hour|one hour/.test(t)) return 60;
+
+  return null;
+}
+
+function clampBudget(v: number): number | null {
+  if (!Number.isFinite(v)) return null;
+  if (v < MIN_BUDGET) return MIN_BUDGET;
+  if (v > MAX_BUDGET) return MAX_BUDGET;
+  return Math.round(v);
+}
+
+/** Темп из текста. */
+export function parsePace(text: string): LinePace | null {
+  const t = normalizeText(text);
+  if (/(?:очень\s+)?медленн|неспешн|спокойн(?:ым)?\s+шаг|прогулочн|slow|leisurely/.test(t)) return 'slow';
+  if (/(?:очень\s+)?быстр|бодр|быстрым\s+шаг|fast|brisk/.test(t)) return 'fast';
+  return null;
+}
+
+/** Форма А→Б: «от X до Y», «из X в Y», «from X to Y». Границы — строки. */
+export function parseForm(text: string): { form: 'a2b'; from?: string; to?: string } | null {
+  const t = normalizeText(text);
+  const ru = t.match(/(?:^|\s)(?:от|из)\s+(.+?)\s+(?:до|в)\s+(.+?)(?:[.,;!?]|$)/);
+  if (ru && ru[1].trim() && ru[2].trim()) {
+    return { form: 'a2b', from: ru[1].trim(), to: ru[2].trim() };
+  }
+  const en = t.match(/\bfrom\s+(.+?)\s+to\s+(.+?)(?:[.,;!?]|$)/);
+  if (en && en[1].trim() && en[2].trim()) {
+    return { form: 'a2b', from: en[1].trim(), to: en[2].trim() };
+  }
+  return null;
+}
+
+/** Рельеф: словарь (модель может перебить). */
+export function parseRelief(text: string): { relief: LineRelief; explicit: boolean } {
+  const t = normalizeText(text);
+  if (/без\s+(?:подъем|уклон|горк|лестниц)|ровн|плоск|максимально\s+ровн|flat|no\s+(?:hills?|stairs|climbs?)/.test(t)) {
+    return { relief: 'flat', explicit: true };
+  }
+  if (/(?:с\s+)?подъем|в\s+горк|на\s+горк|горку|холм|лестниц|climb|uphill|hills?/.test(t)) {
+    return { relief: 'climb', explicit: true };
+  }
+  return { relief: 'any', explicit: false };
+}
+
+/** Смысловые оси словарём (fallback без модели и для тестов). */
+export function parseAxesByKeywords(text: string): {
+  quiet: number;
+  courtyard: number;
+  nature: number;
+} {
+  const t = normalizeText(text);
+  let quiet = 0;
+  let courtyard = 0;
+  let nature = 0;
+
+  if (/тих|покой|без\s+шум|не\s+шумн|шумн|оживлен|людн|магистрал|проспект|без\s+машин|quiet|calm|noise|busy|traffic/.test(t)) {
+    quiet = /не\s+шумн|без\s+шум|без\s+машин|quiet|calm|no\s+noise/.test(t) ? 0.9 : 0.7;
+  }
+  if (/двор|домашн|уютн|тихие\s+улиц|закоулк|переулк|courtyard|backstreet|alley/.test(t)) courtyard = 0.8;
+  if (/парк|зелен|природ|вода|набережн|река|пруд|озер|лес|сквер|nature|park|water|river|green|forest|lake/.test(t)) {
+    nature = /набережн|вдоль\s+воды|у\s+воды|river|water/.test(t) ? 0.9 : 0.7;
+  }
+  return { quiet, courtyard, nature };
+}
+
+/**
+ * Полный разбор текста без модели: регулярки + словарь.
+ * Модель (intentModel.ts) уточняет смысловые оси поверх этого результата.
+ */
+export function parseIntentText(text: string, fallbackBudget = 60): ParsedIntent {
+  const base = defaultIntent(fallbackBudget);
+  const budget = parseBudgetMinutes(text);
+  const pace = parsePace(text);
+  const form = parseForm(text);
+  const relief = parseRelief(text);
+  const axes = parseAxesByKeywords(text);
+
+  return {
+    ...base,
+    budgetMinutes: budget ?? base.budgetMinutes,
+    pace: pace ?? base.pace,
+    form: form ? 'a2b' : 'loop',
+    relief: relief.relief,
+    quiet: axes.quiet,
+    courtyard: axes.courtyard,
+    nature: axes.nature,
+    recognized: {
+      budget: budget !== null,
+      form: form !== null,
+      pace: pace !== null,
+      quiet: axes.quiet > 0,
+      courtyard: axes.courtyard > 0,
+      nature: axes.nature > 0,
+      relief: relief.explicit,
+    },
+  };
+}
+
+/** Наложение результатов модели на разбор (модель не перебивает время/форму). */
+export function mergeModelAxes(
+  parsed: ParsedIntent,
+  axes: { quiet?: number; courtyard?: number; nature?: number; relief?: LineRelief },
+): ParsedIntent {
+  return {
+    ...parsed,
+    quiet: Math.max(parsed.quiet, clamp01(axes.quiet ?? 0)),
+    courtyard: Math.max(parsed.courtyard, clamp01(axes.courtyard ?? 0)),
+    nature: Math.max(parsed.nature, clamp01(axes.nature ?? 0)),
+    relief: parsed.recognized.relief ? parsed.relief : (axes.relief ?? parsed.relief),
+    recognized: {
+      ...parsed.recognized,
+      quiet: parsed.recognized.quiet || (axes.quiet ?? 0) > 0,
+      courtyard: parsed.recognized.courtyard || (axes.courtyard ?? 0) > 0,
+      nature: parsed.recognized.nature || (axes.nature ?? 0) > 0,
+      relief: parsed.recognized.relief || (axes.relief !== undefined && axes.relief !== 'any'),
+    },
+  };
+}
+
+function clamp01(v: number): number {
+  if (!Number.isFinite(v)) return 0;
+  return Math.max(0, Math.min(1, v));
+}

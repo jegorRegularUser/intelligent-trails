@@ -4,7 +4,7 @@ import { useEffect, useState, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { useRouteStore, MapRoutePoint, FormWaypoint } from "@/store/useRouteStore";
 import { RouteBuilderSidebar } from "./RouteBuilderSidebar";
-import { QuickWalkPanel } from "./quick-walk/QuickWalkPanel";
+import { LinePanel } from "./line/LinePanel";
 import { RouteResultSidebar } from "./RouteResultSidebar";
 import { decodeRouteFromUrl } from "@/utils/routeCodec";
 import { useNavigation } from "@/contexts/NavigationContext";
@@ -133,7 +133,7 @@ export function RouteSidebarManager({ sketch = false }: { sketch?: boolean } = {
   if (walkMode !== "route") {
     // Ревизия 2026-11-18: режим один — «Быстрая прогулка» (вкладка «Новый
     // город» убрана, чужой район решается полем адреса старта).
-    return <QuickWalkPanel isNavigationOpen={isMobileMenuOpen} sketch={sketch} />;
+    return <LinePanel isNavigationOpen={isMobileMenuOpen} />;
   }
   return <RouteBuilderSidebar isNavigationOpen={isMobileMenuOpen} />;
 }
