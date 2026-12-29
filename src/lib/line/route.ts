@@ -90,6 +90,32 @@ class MinHeap {
   }
 }
 
+/** Угол между направлением входа в узел (inEdge → node) и выхода (node → outEdge), градусы 0..180. */
+function turnAngleDeg(graph: LineGraph, inEdge: number, outEdge: number, node: number): number {
+  const eIn = graph.edges[inEdge];
+  const eOut = graph.edges[outEdge];
+  const inPts = eIn.from === node ? [...eIn.geometry].reverse() : eIn.geometry;
+  const outPts = eOut.from === node ? eOut.geometry : [...eOut.geometry].reverse();
+  const a = inPts[inPts.length - 2] ?? inPts[0];
+  const b = inPts[inPts.length - 1];
+  const c = outPts[0];
+  const d = outPts[1] ?? outPts[0];
+  if (!a || !b || !c || !d) return 0;
+  const proj = localProjection(b);
+  const p0 = proj.toMeters(a);
+  const p1 = proj.toMeters(b);
+  const p2 = proj.toMeters(d);
+  const v1x = p1.x - p0.x;
+  const v1y = p1.y - p0.y;
+  const v2x = p2.x - p1.x;
+  const v2y = p2.y - p1.y;
+  const n1 = Math.hypot(v1x, v1y);
+  const n2 = Math.hypot(v2x, v2y);
+  if (n1 === 0 || n2 === 0) return 0;
+  const cos = Math.max(-1, Math.min(1, (v1x * v2x + v1y * v2y) / (n1 * n2)));
+  return (Math.acos(cos) * 180) / Math.PI;
+}
+
 /** Dijkstra по графу с заданными стоимостями рёбер. */
 export function dijkstra(
   graph: LineGraph,
@@ -100,6 +126,9 @@ export function dijkstra(
   /** Опциональная допустимая эвристика (A*): нижняя оценка стоимости от узла
    *  до цели. near-ноль = обычный Dijkstra. */
   heuristic?: (node: number) => number,
+  /** Штраф за резкий поворот в узле, минут эквивалента (добавляется к стоимости
+   *  ребра при угле > 50°). Убирает «зубцы» пилы по переулкам. */
+  turnPenaltyMinutes = 0,
 ): RouteSearch | null {
   const n = graph.nodes.length;
   const dist = new Float64Array(n).fill(Infinity);
@@ -115,10 +144,16 @@ export function dijkstra(
     const d = dist[node];
     if (top.key > d + (heuristic ? heuristic(node) : 0) + 1e-12) continue;
     if (node === targetNode) break;
+    const inEdge = prevEdge[node];
     for (const edgeId of graph.adjacency[node]) {
       const edge = graph.edges[edgeId];
       const next = edge.from === node ? edge.to : edge.from;
-      const nd = d + edgeCosts[edgeId];
+      let turn = 0;
+      if (turnPenaltyMinutes > 0 && inEdge >= 0) {
+        const angle = turnAngleDeg(graph, inEdge, edgeId, node);
+        if (angle > 50) turn = turnPenaltyMinutes * Math.min(2, angle / 90);
+      }
+      const nd = d + edgeCosts[edgeId] + turn;
       if (nd < dist[next]) {
         dist[next] = nd;
         prevNode[next] = node;
@@ -174,6 +209,9 @@ export function joinPaths(a: LatLng[], b: LatLng[]): LatLng[] {
   if (b.length === 0) return a.slice();
   return [...a, ...b.slice(1)];
 }
+
+/** Штраф за резкий поворот (>50°) в узле, минут эквивалента. */
+export const TURN_PENALTY_MIN = 0.35;
 
 // --- Подготовка стоимостей -----------------------------------------------------
 
@@ -358,7 +396,7 @@ export function findLoops(
           usedCount.size === 0
             ? prepared.costs
             : prepared.costs.map((c, id) => (usedCount.has(id) ? c * (3 + usedCount.get(id)!) : c));
-        const p = dijkstra(graph, chain[i], chain[i + 1], legCosts, prepared.minutes, heuristic);
+        const p = dijkstra(graph, chain[i], chain[i + 1], legCosts, prepared.minutes, heuristic, TURN_PENALTY_MIN);
         if (!p) {
           chainOk = false;
           break;
@@ -444,7 +482,7 @@ export function findPath(
   startNode: number,
   endNode: number,
 ): PathResult | null {
-  const search = dijkstra(graph, startNode, endNode, prepared.costs, prepared.minutes);
+  const search = dijkstra(graph, startNode, endNode, prepared.costs, prepared.minutes, undefined, TURN_PENALTY_MIN);
   if (!search) return null;
   return {
     geometry: geometryOfPath(graph, search),
