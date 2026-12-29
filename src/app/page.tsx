@@ -4,10 +4,9 @@ import { RouteSidebarManager } from '@/components/features/RouteSidebarManager';
 import { RouteMapLoader } from '@/components/map/RouteMapLoader';
 import { MapPickerOverlay } from '@/components/map/MapPickerOverlay';
 
-// Главный экран (docs/ux-human-wave.md M2): карта + единая панель «План прогулки»
-// открываются сразу — главный сценарий больше не закрыт лендингом
-// (docs/PRODUCT.md, принцип 2). Лендинг переехал на /about, старые ссылки
-// /map?... перенаправляются сюда с сохранением query (блокер B1).
+// Главный экран (docs/PRODUCT.md, ревизия 2026-12-29 «линия»): карта +
+// панель «Куда и как гулять?» открываются сразу. Лендинг — на /about,
+// старые ссылки /map?... перенаправляются сюда с сохранением query.
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
   const ru = locale !== "en";
@@ -21,18 +20,8 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-// Единая панель «План прогулки» слева: свитчер «Быстрая прогулка ↔ Новый город ↔
-// Маршрут» (docs/PRODUCT.md входы №1–№3), shell и компоненты — общие.
-// ?sketch=1 (только вне production) оборачивает быстрый режим в SketchCard;
-// ?r= открывает эксперт-маршрут по ссылке, ?w= — чужую быструю прогулку.
-export default async function MainPage({
-  searchParams
-}: {
-  searchParams: Promise<{ sketch?: string }>;
-}) {
-  const { sketch } = await searchParams;
-  const sketchMode = sketch === '1' && process.env.NODE_ENV !== 'production';
-
+// ?l= — шареная прогулка (линия на карте), ?r= — легаси-экспертный маршрут.
+export default async function MainPage() {
   return (
     <main className="relative w-full h-[100dvh] md:h-[calc(100vh-73px)] overflow-hidden">
 
@@ -41,10 +30,10 @@ export default async function MainPage({
         <RouteMapLoader />
       </div>
 
-      {/* Единая панель режимов прогулки (fixed внутри себя) */}
-      <RouteSidebarManager sketch={sketchMode} />
+      {/* Единая панель «Куда и как гулять?» (fixed внутри себя) */}
+      <RouteSidebarManager />
 
-      {/* Оверлей для выбора точки на карте */}
+      {/* Оверлей для выбора точки на карте (легаси-эксперт) */}
       <MapPickerOverlay />
 
     </main>

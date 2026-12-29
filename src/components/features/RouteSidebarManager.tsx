@@ -14,7 +14,7 @@ import { decodeRouteFromUrl } from "@/utils/routeCodec";
 import { useNavigation } from "@/contexts/NavigationContext";
 
 
-export function RouteSidebarManager({ sketch = false }: { sketch?: boolean } = {}) {
+export function RouteSidebarManager() {
   const searchParams = useSearchParams();
   const routeParam = searchParams.get("r");
   const { isMobileMenuOpen } = useNavigation();

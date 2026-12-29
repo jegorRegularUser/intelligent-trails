@@ -22,11 +22,14 @@ export function nodeKey(point: LatLng): string {
   return `${point[0].toFixed(6)},${point[1].toFixed(6)}`;
 }
 
-/** Годится ли way для пешеходного графа. */
+/** Годится ли way для пешеходного графа. Allowlist (WALKABLE_HIGHWAY), а не
+ *  только denylist: bridleway/corridor/elevator/unknown не пешие улицы —
+ *  раньше они проскакивали в граф (найдено ревизором). */
 export function isWalkableWay(way: LineWay): boolean {
   const highway = way.tags?.highway;
   if (!highway) return false;
   if (EXCLUDED_HIGHWAY.has(highway)) return false;
+  if (!WALKABLE_SET.has(highway)) return false;
   // way без геометрии или из одной точки — не ребро
   return Array.isArray(way.geometry) && way.geometry.length >= 2;
 }
