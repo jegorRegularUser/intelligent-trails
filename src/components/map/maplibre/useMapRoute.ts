@@ -147,6 +147,9 @@ export function useMapRoute(map: MaplibreMap | null, state: MapRouteState): void
         const source = map.getSource(ROUTE_SOURCE);
         if (source && source.type === 'geojson') (source as GeoJSONSource).setData(lineFeature(pending));
       }
+      // Однажды слои/сорсы созданы — styledata-слушатель больше не нужен
+      // (ревизор: висел до уничтожения карты).
+      map.off('styledata', ensure);
     };
     if (map.isStyleLoaded()) {
       ensure();
