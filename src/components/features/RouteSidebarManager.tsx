@@ -1,11 +1,15 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
+import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { useRouteStore, MapRoutePoint, FormWaypoint } from "@/store/useRouteStore";
-import { RouteBuilderSidebar } from "./RouteBuilderSidebar";
 import { LinePanel } from "./line/LinePanel";
-import { RouteResultSidebar } from "./RouteResultSidebar";
+// Легаси-эксперт грузится динамически: статический импорт тянул весь
+// экспертный бандл (next-auth useSession, actions/routes, routeCodec) в
+// чанк главной страницы (найдено ревизором).
+const RouteBuilderSidebar = dynamic(() => import("./RouteBuilderSidebar").then((m) => m.RouteBuilderSidebar), { ssr: false });
+const RouteResultSidebar = dynamic(() => import("./RouteResultSidebar").then((m) => m.RouteResultSidebar), { ssr: false });
 import { decodeRouteFromUrl } from "@/utils/routeCodec";
 import { useNavigation } from "@/contexts/NavigationContext";
 
