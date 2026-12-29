@@ -81,7 +81,10 @@ export function LinePanel({ isNavigationOpen = false }: { isNavigationOpen?: boo
   const [plans, setPlans] = useState<LinePlan[] | null>(null);
   const [planIndex, setPlanIndex] = useState(0);
   const [shareCopied, setShareCopied] = useState(false);
+  const [sharedView, setSharedView] = useState(false);
   const requestSeq = useRef(0);
+  const errorRef = useRef<HTMLDivElement | null>(null);
+  const endInputRef = useRef<HTMLDivElement | null>(null);
 
   const mapStore = useQuickWalkMapStore();
   const plan = plans && planIndex < plans.length ? plans[planIndex] : null;
@@ -96,13 +99,24 @@ export function LinePanel({ isNavigationOpen = false }: { isNavigationOpen?: boo
     setPlans([shared, ...shared.alternatives]);
     setPlanIndex(0);
     setPhase("ready");
+    setSharedView(true);
+    if (shared.durationMinutes > 0) {
+      const m = Math.round(shared.durationMinutes);
+      setMinutes(m);
+      setMinutesText(String(m));
+    }
     mapStore.setWalk(shared.geometry, "", [], { fit: true, endPoint: shared.loop ? null : shared.geometry[shared.geometry.length - 1] ?? null, isLoop: shared.loop });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Геолокация при первом заходе — старт по умолчанию.
+  // Геолокация при первом заходе — старт по умолчанию. В режиме чужой
+  // прогулки (?l=) геолокация не нужна: не показываем ошибку «не дали
+  // геолокацию» поверх восстановленного маршрута (найдено UX-скептиком).
+  // Проверяем сам параметр ?l=, а не sharedView: эффект гидрации меняет
+  // состояние после первого рендера, этой же проверки достаточно.
   useEffect(() => {
     if (start) return;
+    if (searchParams.get("l")) return;
     getCurrentStart()
       .then((coords) => {
         setStart(coords);
@@ -119,7 +133,11 @@ export function LinePanel({ isNavigationOpen = false }: { isNavigationOpen?: boo
       return;
     }
     if (form === "a2b" && !end) {
+      // Раньше сообщение ложилось в error, но phase оставался idle и блок
+      // ошибки не рендерился — кнопка «ничего не делала» (UX P0).
+      setPhase("error");
       setError(t("lineNeedEnd"));
+      requestAnimationFrame(() => endInputRef.current?.scrollIntoView({ block: "center", behavior: "smooth" }));
       return;
     }
     const seq = ++requestSeq.current;
@@ -314,18 +332,18 @@ export function LinePanel({ isNavigationOpen = false }: { isNavigationOpen?: boo
         <div>
           <div className="font-atlas-mono text-[11px] uppercase tracking-wider text-atlas-ink-muted mb-2 flex items-center gap-1">
             <MapPin size={12} /> {t("lineStartLegend")}
-            {startLabel ? <span className="normal-case tracking-normal text-atlas-ink"> — {startLabel}</span> : null}
+            {startLabel ? <span className="normal-case tracking-normal text-atlas-ink truncate max-w-[65%]"> — {startLabel}</span> : null}
           </div>
           <AddressInput
             placeholder={t("lineStartPlaceholder")}
             onSelect={onStartSelect}
-            errorText={geoDenied && !start ? t("geoDenied") : null}
+            errorText={geoDenied && !start ? t("lineGeoHelp") : null}
           />
         </div>
 
         {/* Куда — только для А→Б */}
         {form === "a2b" && (
-          <div>
+          <div ref={endInputRef}>
             <div className="font-atlas-mono text-[11px] uppercase tracking-wider text-atlas-ink-muted mb-2 flex items-center gap-1">
               <MapPin size={12} /> {t("lineEndLegend")}
             </div>
@@ -337,7 +355,7 @@ export function LinePanel({ isNavigationOpen = false }: { isNavigationOpen?: boo
         <button
           type="button"
           onClick={() => void build()}
-          disabled={building || !start}
+          disabled={building || (!start && !sharedView)}
           className="flex items-center justify-center gap-2 rounded-xl bg-atlas-accent px-4 py-3 text-base font-semibold text-white transition-opacity disabled:opacity-50 hover:opacity-90"
         >
           {building ? <Loader2 size={18} className="animate-spin" /> : <Navigation size={18} />}
@@ -347,7 +365,15 @@ export function LinePanel({ isNavigationOpen = false }: { isNavigationOpen?: boo
         {/* Результат */}
         {phase === "ready" && plan && (
           <div className="rounded-xl border border-[#cbbd9f] bg-[#fbf8ee] p-4 flex flex-col gap-3">
+            {sharedView && (
+              <div className="font-atlas-mono text-[11px] uppercase tracking-wider text-atlas-ink-muted">
+                {t("lineSharedBadge")}
+              </div>
+            )}
             <div className="font-atlas-display text-3xl leading-none">{metrics}</div>
+            {!plan.allGatesPass && (
+              <div className="text-xs text-atlas-accent">{t("lineBudgetNotice")}</div>
+            )}
             <div className="flex gap-2">
               {plans && plans.length > 1 && (
                 <button
@@ -381,7 +407,7 @@ export function LinePanel({ isNavigationOpen = false }: { isNavigationOpen?: boo
         )}
 
         {phase === "error" && error && (
-          <div className="rounded-xl border border-atlas-accent/40 bg-[#fbf1ea] px-3 py-2.5 text-sm text-atlas-accent">
+          <div ref={errorRef} className="rounded-xl border border-atlas-accent/40 bg-[#fbf1ea] px-3 py-2.5 text-sm text-atlas-accent">
             {error}
           </div>
         )}

@@ -122,7 +122,10 @@
     "lineEndLegend": "Where to",
     "lineEndPlaceholder": "Destination address or place",
     "lineNeedEnd": "Tell us where to go — destination address",
-    "lineMyLocation": "my location"
+    "lineMyLocation": "my location",
+    "lineGeoHelp": "Geolocation did not work — enter a start address below and press “Find a walk”",
+    "lineSharedBadge": "Shared walk",
+    "lineBudgetNotice": "The line did not fit the chosen budget — try another time or “Another variant”"
   },
   "Builder": {
     "title": "Intelligent Route Planner",

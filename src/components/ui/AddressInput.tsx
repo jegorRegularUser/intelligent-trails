@@ -42,12 +42,11 @@ export function AddressInput({ placeholder = "Введите адрес...", onS
 
   // M6: отказ геокодера показывается под полем (Input.errorText), а не молчит
   // в console.error. Внешний errorText (M6 geoDenied-фолбэк) имеет приоритет.
-  const geocoderErrorText =
-    typeof placeholder === "string" && placeholder.includes("Город")
-      ? "Не нашли такой город — попробуйте уточнить"
-      : "Не нашли этот адрес — попробуйте уточнить";
-  const showError = errorText != null ? Boolean(errorText) : geocoderError;
-  const errorTextValue = errorText ?? (geocoderError ? geocoderErrorText : null);
+  // Раньше при geocoderError без внешнего errorText текст терялся: красная
+  // рамка без объяснения (найдено UX-скептиком).
+  const geocoderErrorText = errorText ?? "Не нашли этот адрес — попробуйте уточнить";
+  const showError = Boolean(errorText) || geocoderError;
+  const errorTextValue = showError ? geocoderErrorText : null;
 
   // Обновляем query когда меняется defaultValue (для синхронизации с выбором на карте)
   useEffect(() => {
