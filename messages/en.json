@@ -117,7 +117,7 @@
     "lineTimeCustomLabel": "Custom time, minutes",
     "lineTimeCustomHint": "from {min} to {max} min",
     "lineFormLegend": "Walk type",
-    "lineFormLoop": "Loop — back to start",
+    "lineFormLoop": "Loop",
     "lineFormA2B": "To a place",
     "lineEndLegend": "Where to",
     "lineEndPlaceholder": "Destination address or place",

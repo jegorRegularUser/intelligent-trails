@@ -117,7 +117,7 @@
     "lineTimeCustomLabel": "Своё время, минут",
     "lineTimeCustomHint": "от {min} до {max} мин",
     "lineFormLegend": "Вид прогулки",
-    "lineFormLoop": "Петля — вернуться сюда",
+    "lineFormLoop": "Петля",
     "lineFormA2B": "До места",
     "lineEndLegend": "Куда идём",
     "lineEndPlaceholder": "Адрес или место назначения",

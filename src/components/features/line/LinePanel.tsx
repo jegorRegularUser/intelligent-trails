@@ -141,8 +141,12 @@ export function LinePanel({ isNavigationOpen = false }: { isNavigationOpen?: boo
       return;
     }
     const seq = ++requestSeq.current;
+    // Старый результат гаснет на время новой сборки: иначе под переключателем
+    // «До места» висели метрики прежней петли (арт-аудит).
     setPhase("building");
     setError(null);
+    setPlans(null);
+    setPlanIndex(0);
     try {
       let axes: { quiet?: number; courtyard?: number; nature?: number; relief?: "flat" | "any" | "climb" } | undefined;
       if (text.trim()) axes = await extractModelAxes(text);
@@ -314,7 +318,13 @@ export function LinePanel({ isNavigationOpen = false }: { isNavigationOpen?: boo
               <button
                 key={id}
                 type="button"
-                onClick={() => setForm(id)}
+                onClick={() => {
+                  setForm(id);
+                  // Старый результат не соответствует новой форме — сбрасываем.
+                  setPlans(null);
+                  setPhase("idle");
+                  setError(null);
+                }}
                 className={
                   "rounded-xl border px-3 py-2 text-sm transition-colors " +
                   (form === id
