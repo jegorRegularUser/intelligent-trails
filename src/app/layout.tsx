@@ -62,8 +62,8 @@ export async function generateMetadata(): Promise<Metadata> {
       template: "%s · Intelligent Trails",
     },
     description: ru
-      ? "Генератор пешеходных прогулок: скажи, сколько у тебя времени и какое настроение — получи готовую петлю с честным таймингом."
-      : "A walking route generator: tell it how much time you have and the mood — get a ready loop with honest timing.",
+      ? "Напиши своими словами, как хочешь гулять, — и сайт найдёт в городе линию по реальным улицам: время, дистанция, варианты, шаринг."
+      : "Say in your own words how you want to walk — and the site finds a line through the city: time, distance, variants, sharing.",
     icons: {
       icon: '/logo.png',
     },
