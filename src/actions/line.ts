@@ -104,14 +104,18 @@ export async function buildLineAction(input: BuildLineInput): Promise<BuildLineR
       return { ok: false, error: 'Нужна координата старта' };
     }
     let parsed = parseIntentText(input.text ?? '', input.budgetMinutes ?? 60);
-    if (input.budgetMinutes && !parsed.recognized.budget) {
+    // Число из UI (поле «Своё время»/чип) — явный выбор: оно главнее текста.
+    // Клиент синхронизирует поле с временем из текста, поэтому расхождение
+    // значит, что человек поправил число руками.
+    if (input.budgetMinutes) {
       parsed = { ...parsed, budgetMinutes: input.budgetMinutes };
     }
     if (input.axes) parsed = mergeModelAxes(parsed, input.axes);
 
     let start = input.start;
     let end: [number, number] | undefined = input.end;
-    let form = parsed.form;
+    // Явный end из UI («До места») задаёт форму А→Б независимо от текста.
+    let form = end ? 'a2b' : parsed.form;
 
     // Форма из текста: «от X до Y» / «from X to Y» — геокодим адреса.
     if (form === 'a2b' && !end) {

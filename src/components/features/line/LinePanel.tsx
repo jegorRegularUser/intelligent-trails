@@ -16,6 +16,7 @@ import { useTranslations } from "next-intl";
 import { Loader2, MapPin, Navigation, RefreshCw, Share2 } from "lucide-react";
 import { useQuickWalkMapStore } from "@/store/useQuickWalkMapStore";
 import { buildLineAction } from "@/actions/line";
+import { parseBudgetMinutes } from "@/lib/line/intent";
 import { extractModelAxes, warmupIntentModel } from "@/lib/line/intentModel";
 import type { LinePlan } from "@/lib/line/types";
 import { decodeLineShare, lineShareUrl } from "@/lib/line/shareCodec";
@@ -186,6 +187,16 @@ export function LinePanel({ isNavigationOpen = false }: { isNavigationOpen?: boo
     const num = Number.parseInt(raw, 10);
     if (Number.isFinite(num)) setMinutes(normalizeBudget(num));
   }, []);
+
+  // Время, сказанное в тексте («45 минут», «полтора часа»), подтягивает поле:
+  // человек видит, что он просил, и может поправить руками.
+  useEffect(() => {
+    const fromText = parseBudgetMinutes(text);
+    if (fromText !== null) {
+      setMinutes(fromText);
+      setMinutesText(String(fromText));
+    }
+  }, [text]);
 
   const metrics = useMemo(() => {
     if (!plan) return null;
