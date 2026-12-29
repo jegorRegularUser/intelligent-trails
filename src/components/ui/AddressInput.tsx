@@ -57,8 +57,11 @@ export function AddressInput({ placeholder = "Введите адрес...", onS
     setQuery(defaultValue);
   }, [defaultValue]);
 
-  // 1. Эффект для поиска текстовых подсказок
+  // 1. Эффект для поиска текстовых подсказок. Sequence-guard: ответ устаревшего
+  // запроса не перетирает свежие подсказки при быстром вводе (найдено ревизором);
+  // дубли (Photon отдаёт один объект дважды: title+subtitle совпадают) схлопываем.
   useEffect(() => {
+    let cancelled = false;
     async function fetchSuggestions() {
       if (debouncedQuery.length < 2 || !isOpen) { // Уменьшили с 3 до 2 символов
         setSuggestions([]);
@@ -67,11 +70,23 @@ export function AddressInput({ placeholder = "Введите адрес...", onS
 
       setIsLoading(true);
       const results = await getAddressSuggestions(debouncedQuery, bias);
-      setSuggestions(results);
+      if (cancelled) return;
+      const seen = new Set<string>();
+      setSuggestions(
+        results.filter((item) => {
+          const key = `${item.title}|${item.subtitle}`;
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        }),
+      );
       setIsLoading(false);
     }
 
-    fetchSuggestions();
+    void fetchSuggestions();
+    return () => {
+      cancelled = true;
+    };
   }, [debouncedQuery, isOpen, bias]);
 
   // Закрытие списка по клику снаружи

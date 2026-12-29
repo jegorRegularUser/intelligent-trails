@@ -147,6 +147,12 @@ export function LinePanel({ isNavigationOpen = false }: { isNavigationOpen?: boo
     setError(null);
     setPlans(null);
     setPlanIndex(0);
+    // Пунктирная зона поиска на карте на время сборки (building-фаза жила в
+    // useMapRoute/MapCanvas, но её никто не включал — TV из ревизора).
+    mapStore.setBuilding({
+      start,
+      radiusMeters: Math.min(3000, Math.max(500, Math.round(((4.5 * 1000 * normalizeBudget(minutes)) / 60 / 2) * 0.9))),
+    });
     try {
       let axes: { quiet?: number; courtyard?: number; nature?: number; relief?: "flat" | "any" | "climb" } | undefined;
       if (text.trim()) axes = await extractModelAxes(text);
@@ -159,6 +165,7 @@ export function LinePanel({ isNavigationOpen = false }: { isNavigationOpen?: boo
       });
       if (seq !== requestSeq.current) return;
       if (!res.ok || !res.plan) {
+        mapStore.setBuilding(null);
         setPhase("error");
         setError(res.error ?? t("lineBuildError"));
         return;
@@ -171,6 +178,7 @@ export function LinePanel({ isNavigationOpen = false }: { isNavigationOpen?: boo
       // eslint-disable-next-line react-hooks/exhaustive-deps
     } catch (e) {
       if (seq !== requestSeq.current) return;
+      mapStore.setBuilding(null);
       setPhase("error");
       setError(e instanceof Error ? e.message : t("lineBuildError"));
     }
