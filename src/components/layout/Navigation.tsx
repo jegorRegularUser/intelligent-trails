@@ -21,12 +21,12 @@ export function Navigation({ isAuthenticated = false }: NavigationProps) {
   return (
     <>
       {/* Desktop Navigation - не sticky, не перекрывает контент */}
-      <nav className="hidden md:block bg-white border-b border-slate-200">
+      <nav className="hidden md:block bg-atlas-paper border-b border-[#cbbd9f]">
         <div className="max-w-7xl mx-auto px-6 py-4">
           <div className="flex justify-between items-center">
             <Link
               href="/"
-              className="flex items-center gap-3 text-2xl font-bold text-slate-900 hover:text-brand-600 transition-colors"
+              className="flex items-center gap-3 font-atlas-display text-2xl text-atlas-ink hover:text-atlas-accent transition-colors"
             >
               <Image src="/logo.png" alt="Intelligent Trails" width={32} height={32} className="w-8 h-8" />
               {t('logo')}
@@ -35,14 +35,14 @@ export function Navigation({ isAuthenticated = false }: NavigationProps) {
             <div className="flex items-center gap-6">
               <Link
                 href={`/`}
-                className="text-slate-700 hover:text-brand-600 font-medium transition-colors"
+                className="text-atlas-ink hover:text-atlas-accent font-medium transition-colors"
               >
                 {t('map')}
               </Link>
 
               <Link
                 href={`/about`}
-                className="text-slate-700 hover:text-brand-600 font-medium transition-colors"
+                className="text-atlas-ink hover:text-atlas-accent font-medium transition-colors"
               >
                 {t('about')}
               </Link>
@@ -53,13 +53,13 @@ export function Navigation({ isAuthenticated = false }: NavigationProps) {
                 <>
                   <Link
                     href={`/history`}
-                    className="text-slate-700 hover:text-brand-600 font-medium transition-colors"
+                    className="text-atlas-ink hover:text-atlas-accent font-medium transition-colors"
                   >
                     {t('history')}
                   </Link>
                   <Link
                     href={`/profile`}
-                    className="text-slate-700 hover:text-brand-600 font-medium transition-colors"
+                    className="text-atlas-ink hover:text-atlas-accent font-medium transition-colors"
                   >
                     {t('profile')}
                   </Link>

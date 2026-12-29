@@ -9,12 +9,12 @@ export function CTASection() {
   const t = useTranslations('Landing.cta');
 
   return (
-    <section className="py-20 lg:py-24 bg-pine-900 relative overflow-hidden">
+    <section className="py-20 lg:py-24 bg-atlas-ink relative overflow-hidden">
       {/* Та же пунктирная петля, что и в hero — теперь по тёмной «полярной» бумаге */}
       <svg
         aria-hidden
         data-full-bleed
-        className="pointer-events-none absolute -left-16 -bottom-16 w-[420px] text-brand-500 opacity-30"
+        className="pointer-events-none absolute -left-16 -bottom-16 w-[420px] text-atlas-paper opacity-30"
         viewBox="0 0 420 360"
         fill="none"
       >
@@ -34,7 +34,7 @@ export function CTASection() {
           {t('badge')}
         </p>
 
-        <h2 className="mt-6 font-display text-3xl md:text-4xl tracking-tight text-white">
+        <h2 className="mt-6 font-atlas-display text-3xl md:text-4xl tracking-tight text-atlas-paper">
           {t('title')}
         </h2>
 
@@ -47,7 +47,7 @@ export function CTASection() {
           <Link href={`/`}>
             <Button
               size="lg"
-              className="bg-white text-brand-700 hover:bg-brand-50 border-0 px-8 shadow-lg"
+              className="bg-atlas-paper text-atlas-ink hover:bg-[#fbf8ee] border-0 px-8 shadow-lg"
               rightIcon={<ArrowRight size={20} />}
             >
               {t('button')}

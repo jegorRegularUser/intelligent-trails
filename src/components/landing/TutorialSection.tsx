@@ -9,13 +9,12 @@ interface TutorialStep {
   gifPath: string;
 }
 
+// Ревизия 2026-12-29 «линия»: три шага — написал фразу, сайт прочитал город, идёшь по линии.
+// Старые гифки step4-6 (эксперт-режим, карусели) больше не показываются.
 const tutorialSteps: TutorialStep[] = [
   { key: 'step1', gifPath: '/tutorial/step1.gif' },
   { key: 'step2', gifPath: '/tutorial/step2.gif' },
   { key: 'step3', gifPath: '/tutorial/step3.gif' },
-  { key: 'step4', gifPath: '/tutorial/step4.gif' },
-  { key: 'step5', gifPath: '/tutorial/step5.gif' },
-  { key: 'step6', gifPath: '/tutorial/step6.gif' },
 ];
 
 export function TutorialSection() {
@@ -79,13 +78,13 @@ export function TutorialSection() {
   }, []);
 
   return (
-    <section id="tutorial" className="py-20 bg-gradient-to-b from-slate-50 to-white relative overflow-hidden">
+    <section id="tutorial" className="py-20 bg-atlas-paper relative overflow-hidden">
       {/* SVG путь через цифры: один брендовый зелёный, пунктир как на карте */}
       {pathD && (
         <svg className="absolute inset-0 w-full h-full pointer-events-none" style={{ zIndex: 0 }} data-full-bleed>
           <path
             d={pathD}
-            stroke="#10b981"
+            stroke="#182a3c"
             strokeOpacity="0.5"
             strokeWidth="4"
             strokeDasharray="20 14"
@@ -99,10 +98,10 @@ export function TutorialSection() {
 
       <div className="max-w-7xl mx-auto px-6 relative" style={{ zIndex: 1 }}>
         <div className="text-center mb-16">
-          <h2 className="text-4xl md:text-5xl font-bold text-slate-900 mb-4">
+          <h2 className="font-atlas-display text-4xl md:text-5xl text-atlas-ink mb-4">
             {t('title')}
           </h2>
-          <p className="text-xl text-slate-600">
+          <p className="text-xl text-atlas-ink-muted">
             {t('subtitle')}
           </p>
         </div>
@@ -117,7 +116,7 @@ export function TutorialSection() {
             >
               {/* GIF блок */}
               <div className="flex-1 w-full relative z-10" ref={el => { gifRefs.current[index] = el; }}>
-                <div className="relative aspect-video rounded-2xl overflow-hidden shadow-float border border-slate-200 bg-slate-100">
+                <div className="relative aspect-video rounded-2xl overflow-hidden shadow-float border border-[#cbbd9f] bg-atlas-paper-deep">
                   <Image
                     src={step.gifPath}
                     alt={t(`${step.key}.title`)}
@@ -132,14 +131,14 @@ export function TutorialSection() {
               <div className="flex-1 w-full relative z-10">
                 <div
                   ref={el => { badgeRefs.current[index] = el; }}
-                  className="inline-flex items-center justify-center w-14 h-14 bg-brand-600 text-white rounded-full font-display text-lg mb-6 shadow-sm"
+                  className="inline-flex items-center justify-center w-14 h-14 bg-atlas-ink text-atlas-paper rounded-full font-atlas-display text-lg mb-6 shadow-sm"
                 >
                   {index + 1}
                 </div>
-                <h3 className="text-2xl md:text-3xl font-bold text-slate-900 mb-4">
+                <h3 className="font-atlas-display text-2xl md:text-3xl text-atlas-ink mb-4">
                   {t(`${step.key}.title`)}
                 </h3>
-                <p className="text-lg text-slate-600 leading-relaxed">
+                <p className="text-lg text-atlas-ink-muted leading-relaxed">
                   {t(`${step.key}.description`)}
                 </p>
               </div>

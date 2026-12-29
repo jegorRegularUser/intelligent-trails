@@ -10,7 +10,7 @@ export function Footer() {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="bg-pine-950 text-slate-300">
+    <footer className="bg-atlas-ink text-atlas-paper/80">
       <div className="max-w-7xl mx-auto px-6 py-12">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
           {/* Логотип и описание */}
@@ -47,17 +47,17 @@ export function Footer() {
             <h3 className="text-white font-bold mb-4">{t('navigation')}</h3>
             <ul className="space-y-2">
               <li>
-                <Link href={`/`} className="hover:text-brand-400 transition-colors">
+                <Link href={`/`} className="hover:text-atlas-paper transition-colors">
                   {t('map')}
                 </Link>
               </li>
               <li>
-                <Link href={`/history`} className="hover:text-brand-400 transition-colors">
+                <Link href={`/history`} className="hover:text-atlas-paper transition-colors">
                   {t('history')}
                 </Link>
               </li>
               <li>
-                <Link href={`/profile`} className="hover:text-brand-400 transition-colors">
+                <Link href={`/profile`} className="hover:text-atlas-paper transition-colors">
                   {t('profile')}
                 </Link>
               </li>
@@ -69,17 +69,17 @@ export function Footer() {
             <h3 className="text-white font-bold mb-4">{t('resources')}</h3>
             <ul className="space-y-2">
               <li>
-                <a href="#tutorial" className="hover:text-brand-400 transition-colors">
+                <a href="#tutorial" className="hover:text-atlas-paper transition-colors">
                   {t('tutorial')}
                 </a>
               </li>
               <li>
-                <Link href={`/signin`} className="hover:text-brand-400 transition-colors">
+                <Link href={`/signin`} className="hover:text-atlas-paper transition-colors">
                   {t('signIn')}
                 </Link>
               </li>
               <li>
-                <Link href={`/signup`} className="hover:text-brand-400 transition-colors">
+                <Link href={`/signup`} className="hover:text-atlas-paper transition-colors">
                   {t('signUp')}
                 </Link>
               </li>

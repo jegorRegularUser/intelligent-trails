@@ -21,13 +21,13 @@ export function FeaturesSection() {
   const t = useTranslations('Landing.features');
 
   return (
-    <section className="py-20 lg:py-28 bg-white">
+    <section className="py-20 lg:py-28 bg-atlas-paper">
       <div className="max-w-7xl mx-auto px-6">
         <div className="max-w-2xl">
-          <h2 className="font-display text-3xl md:text-4xl tracking-tight text-slate-900">
+          <h2 className="font-atlas-display text-3xl md:text-4xl tracking-tight text-atlas-ink">
             {t('title')}
           </h2>
-          <p className="mt-4 text-lg text-slate-600">
+          <p className="mt-4 text-lg text-atlas-ink-muted">
             {t('subtitle')}
           </p>
         </div>
@@ -38,23 +38,23 @@ export function FeaturesSection() {
               key={key}
               className={cn(
                 'rounded-2xl border p-6 transition-colors',
-                tinted ? 'border-brand-100 bg-brand-50' : 'border-slate-200 bg-white hover:border-brand-300',
+                tinted ? 'border-atlas-ink/20 bg-[#fbf8ee]' : 'border-[#cbbd9f] bg-atlas-paper hover:border-atlas-ink',
                 horizontal && 'flex flex-col md:flex-row md:items-center gap-4 md:gap-6',
                 className
               )}
             >
               <div
                 className={cn(
-                  'w-11 h-11 shrink-0 rounded-xl flex items-center justify-center text-brand-600',
-                  horizontal ? 'bg-white border border-brand-100' : 'bg-brand-100',
+                  'w-11 h-11 shrink-0 rounded-xl flex items-center justify-center text-atlas-accent',
+                  horizontal ? 'bg-atlas-paper border border-[#cbbd9f]' : 'bg-[#f3e6cf]',
                   horizontal ? '' : 'mb-4'
                 )}
               >
                 <Icon size={22} />
               </div>
               <div>
-                <h3 className="text-lg font-bold text-slate-900">{t(`${key}.title`)}</h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
+                <h3 className="text-lg font-semibold text-atlas-ink">{t(`${key}.title`)}</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-atlas-ink-muted">
                   {t(`${key}.description`)}
                 </p>
               </div>

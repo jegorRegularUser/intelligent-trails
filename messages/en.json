@@ -347,74 +347,62 @@
   "Landing": {
     "aboutTitle": "How it works",
     "hero": {
-      "title": "Don't know where to go? The walk finds itself",
-      "subtitle": "Tell it how much time you have and what mood you are in — get a ready-made walking route through real streets, with meaningful stops and honest timing.",
+      "title": "Where and how do you want to walk?",
+      "subtitle": "Say it in your own words — “quiet, away from busy streets, about 45 minutes” — and the site finds a line through the city that fits. No stops, no guides, no sign-up.",
       "badge": "A walk generator on real streets",
-      "cta": "Build my walk",
+      "cta": "Find a walk",
       "ctaSecondary": "How it works",
-      "visualAlt": "The Intelligent Trails main screen: a walk card with honest timing over the map"
+      "visualAlt": "Intelligent Trails main screen: a walk line on a paper map"
     },
     "features": {
       "title": "Why it works",
-      "subtitle": "A walk generator, not a nearest-place connector",
+      "subtitle": "Not a tour builder and not a list of places — a line through streets",
       "smartRouting": {
-        "title": "Loops on real streets",
-        "description": "A server-side engine builds the route: pedestrian distance matrix, stop reordering, loop closure and quality gates — budget ±10%, no leg too long"
+        "title": "A line on real streets",
+        "description": "The engine builds a street graph from OpenStreetMap and looks for a loop where edges are weighted by the axes of your request: quiet, courtyards, greenery, relief. Not “nearest points”, but streets pleasant to walk."
       },
       "categories": {
-        "title": "Anchors with reasons",
-        "description": "Every stop is a specific place with a reason to visit, how long to stay, and whether it is open right now. Not \"a cafe category\" but \"Coffee Shop X — top rated\""
+        "title": "You speak — it listens",
+        "description": "One field of free text. “Quiet, no traffic, about 45 minutes” — time, pace, form and preferences are parsed from the phrase; no scenario buttons."
       },
       "transport": {
-        "title": "Weather and time of day",
-        "description": "Rain — indoor places first, heat — shade and greenery, evening — lit and lively streets. The walk adapts to context instead of ignoring it"
+        "title": "No stops",
+        "description": "The site does not plan visits to cafes or museums and never says “stand here for 5 minutes”. A walk is a line; what to notice on the way is up to you."
       },
       "sharing": {
-        "title": "Link = walk",
-        "description": "Send a link to a friend — they open the same walk, each in their own language. Plus a \"Go\" button hands the route straight to Yandex Maps"
+        "title": "Go in one tap",
+        "description": "Liked the line — send it to Yandex Maps and go. Alternative variants switch instantly, without rebuilding."
       },
       "history": {
-        "title": "One-tap swaps",
-        "description": "Don't like the cafe — swap it. Don't like the courtyard — rebuild. A segment changes, not the whole walk. Like it — save to history"
+        "title": "Honest time and distance",
+        "description": "Length and time come from the street graph, not a straight line: 45 minutes means 45 minutes of walking, not a guess."
       },
       "alternatives": {
-        "title": "Alternatives with zero waiting",
-        "description": "The engine prepares several walk variants at once — switch between them instantly, no rebuild required"
+        "title": "Several variants at once",
+        "description": "The engine prepares up to three different lines per request — switch between them instantly."
       }
     },
     "tutorial": {
       "title": "How it works",
-      "subtitle": "From \"nothing to do\" to a walk in three steps",
+      "subtitle": "From “I want a walk” to a line — three steps",
       "step1": {
-        "title": "Pick your time",
-        "description": "30 minutes, an hour or ninety — the time budget sets the radius and the number of stops. Everything fits your range within ±10%"
+        "title": "Say how you want to walk",
+        "description": "In your own words: “quiet, away from busy streets, about 45 minutes”, “along the water, slowly”, “from the station to home, not along the avenue”. Time can also be picked with a chip."
       },
       "step2": {
-        "title": "Pick your vibe",
-        "description": "Green parks, a coffee quest, a quiet evening, a rainy indoor option, or \"surprise me\""
+        "title": "The site reads the city",
+        "description": "OpenStreetMap gives streets, water and greenery; a model in the browser understands the phrase and splits it into axes: quiet, courtyards, nature, relief, pace."
       },
       "step3": {
-        "title": "Get your walk",
-        "description": "A loop on real streets from your location, with anchor stops, reasons and a timeline. Dislike a stop — swap it, the route rebuilds locally"
-      },
-      "step4": {
-        "title": "Walk and share",
-        "description": "Save the walk to history or send a friend the link — it opens in their language. The \"Go\" button hands the route to Yandex Maps"
-      },
-      "step5": {
-        "title": "Choose from Multiple Options",
-        "description": "For each route point, the app suggests several places. Swipe the carousel and choose what suits you better — the route will recalculate automatically"
-      },
-      "step6": {
-        "title": "Share with Friends and Save",
-        "description": "Click 'Share' button to copy the link — friends will see your route on the map. Sign in and click the bookmark to save the route to history"
+        "title": "Walk the line",
+        "description": "On the map — a line of streets that fit your request. Below — time, distance, “Another variant” and “Go”. That’s it."
       }
     },
     "cta": {
-      "badge": "No signup needed",
-      "title": "Got a free hour?",
-      "subtitle": "Pick time and vibe — the walk assembles in seconds. An account is only needed to save walks to history.",
-      "button": "Take a walk"
+      "badge": "No sign-up",
+      "title": "Got 45 minutes?",
+      "subtitle": "Say how you want to walk — the line will find itself. An account is only needed to save walks.",
+      "button": "Find a walk"
     },
     "stats": {
       "title": "Trusted by Thousands",

@@ -14,12 +14,12 @@ export function HeroSection() {
   };
 
   return (
-    <section className="relative overflow-hidden bg-gradient-to-b from-brand-50/80 via-white to-white">
+    <section className="relative overflow-hidden bg-atlas-paper">
       {/* Мотив продукта: пунктирная петля, «набросанная» по бумаге (как петля на карте при сборке) */}
       <svg
         aria-hidden
         data-full-bleed
-        className="pointer-events-none absolute -right-20 top-14 hidden w-[520px] text-brand-300 lg:block"
+        className="pointer-events-none absolute -right-20 top-14 hidden w-[520px] text-[#cbbd9f] lg:block"
         viewBox="0 0 520 420"
         fill="none"
       >
@@ -37,16 +37,16 @@ export function HeroSection() {
       <div className="relative max-w-7xl mx-auto px-6 py-16 lg:py-24 grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
         {/* Копия: один экран = значение + два действия */}
         <div>
-          <p className="inline-flex items-center gap-2 rounded-full border border-brand-200 bg-brand-50 px-3.5 py-1.5 text-sm font-medium text-brand-700">
+          <p className="inline-flex items-center gap-2 rounded-full border border-[#cbbd9f] bg-[#fbf8ee] px-3.5 py-1.5 text-sm font-medium text-atlas-ink">
             <Footprints size={15} aria-hidden />
             {t('badge')}
           </p>
 
-          <h1 className="mt-6 font-display text-3xl md:text-4xl xl:text-[2.75rem] leading-[1.15] tracking-tight text-slate-900">
+          <h1 className="mt-6 font-atlas-display text-3xl md:text-4xl xl:text-[2.75rem] leading-[1.15] tracking-tight text-atlas-ink">
             {t('title')}
           </h1>
 
-          <p className="mt-6 max-w-xl text-lg md:text-xl leading-relaxed text-slate-600">
+          <p className="mt-6 max-w-xl text-lg md:text-xl leading-relaxed text-atlas-ink-muted">
             {t('subtitle')}
           </p>
 
@@ -66,7 +66,7 @@ export function HeroSection() {
 
         {/* Живой скрин продукта: карточка честного тайминга поверх карты */}
         <div className="relative">
-          <div className="rounded-3xl border border-brand-100 bg-white p-2 shadow-float">
+          <div className="rounded-3xl border border-[#cbbd9f] bg-[#fbf8ee] p-2 shadow-float">
             <Image
               src="/hero/walk-panel.png"
               alt={t('visualAlt')}
