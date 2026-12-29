@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildStreetGraph } from '../graph';
 import { prepareGraph, findLoops, findPath, planFromCycle, planFromPath, repeatShare, evaluateLineGates } from '../route';
-import { defaultIntent, type LineIntent, type LatLng, type LineNatureFeature } from '../types';
+import { defaultIntent, type LineIntent, type LineNatureFeature } from '../types';
 import { BASE, gridCity, offsetPoint, natureBand } from './fixtures';
 
 const intent = (over: Partial<LineIntent> = {}): LineIntent => ({ ...defaultIntent(60), ...over });

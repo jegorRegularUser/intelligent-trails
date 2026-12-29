@@ -185,7 +185,8 @@ export async function buildLineAction(input: BuildLineInput): Promise<BuildLineR
 }
 
 function stripEnd(intent: LineIntent, parsed: ParsedIntent) {
-  const { end: _end, ...rest } = intent;
+  const rest = { ...intent };
+  delete rest.end;
   return {
     ...rest,
     recognized: parsed.recognized,

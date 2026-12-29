@@ -6,7 +6,6 @@
 import type {
   LatLng,
   LineContext,
-  LineEdge,
   LineGate,
   LineGraph,
   LineIntent,
@@ -15,12 +14,9 @@ import type {
 } from './types';
 import { LineError } from './types';
 import {
-  angleDistance,
-  azimuthRad,
   haversineMeters,
   localProjection,
   normalizeAngle,
-  polylineLength,
 } from './internal/geo';
 import {
   computeEdgeNature,
@@ -651,7 +647,7 @@ export function planFromPath(
   targetEnd?: LatLng,
 ): LinePlan {
   const shares = sharesOf(graph, path.edgeIds, prepared.nature);
-  const { gates, allGatesPass } = evaluateLineGates(
+  const { gates } = evaluateLineGates(
     graph,
     path.edgeIds,
     path.minutes,

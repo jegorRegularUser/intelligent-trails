@@ -2,7 +2,7 @@
 // Публичный API движка «линия»: intent + город → LinePlan | LineError.
 // Сеть только в overpass.ts (fetchLineOsmData); всё остальное — чистые модули.
 
-import type { LatLng, LineContext, LineGraph, LineIntent, LineNatureFeature, LinePlan, LineWay } from './types';
+import type { LatLng, LineContext, LineIntent, LineNatureFeature, LinePlan, LineWay } from './types';
 import { LineError } from './types';
 import { buildStreetGraph, nearestNode } from './graph';
 import { prepareGraph, findLoops, findPath, planFromCycle, planFromPath } from './route';

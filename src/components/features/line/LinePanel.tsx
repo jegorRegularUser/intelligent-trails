@@ -177,7 +177,6 @@ export function LinePanel({ isNavigationOpen = false }: { isNavigationOpen?: boo
       setPlanIndex(0);
       setPhase("ready");
       mapStore.setWalk(res.plan.geometry, "", [], { fit: true, endPoint: res.plan.loop ? null : res.plan.geometry[res.plan.geometry.length - 1] ?? null, isLoop: res.plan.loop });
-      // eslint-disable-next-line react-hooks/exhaustive-deps
     } catch (e) {
       if (seq !== requestSeq.current) return;
       mapStore.setBuilding(null);
@@ -193,7 +192,6 @@ export function LinePanel({ isNavigationOpen = false }: { isNavigationOpen?: boo
       if (!next) return;
       setPlanIndex(index);
       mapStore.setWalk(next.geometry, "", [], { fit: false, endPoint: next.loop ? null : next.geometry[next.geometry.length - 1] ?? null, isLoop: next.loop });
-      // eslint-disable-next-line react-hooks/exhaustive-deps
     },
     [plans, mapStore],
   );
