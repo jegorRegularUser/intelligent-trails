@@ -3,9 +3,9 @@ import { parseNature, parseWays, streetsQuery, natureQuery, lineSearchRadiusMete
 import type { OverpassPayload } from '../overpass';
 
 describe('line/overpass', () => {
-  it('радиус поиска от бюджета: растёт и ограничен [500, 1800]', () => {
+  it('радиус поиска от бюджета: растёт и ограничен [500, 4500]', () => {
     expect(lineSearchRadiusMeters(30)).toBeGreaterThanOrEqual(500);
-    expect(lineSearchRadiusMeters(240)).toBeLessThanOrEqual(1800);
+    expect(lineSearchRadiusMeters(240)).toBeLessThanOrEqual(4500);
     expect(lineSearchRadiusMeters(90)).toBeGreaterThan(lineSearchRadiusMeters(30));
   });
 

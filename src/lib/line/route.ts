@@ -258,7 +258,9 @@ export function findLoops(
 ): ClosedCycle[] {
   const speed = edgeSpeedMetersPerMinute(intent);
   const desiredCost = budgetMinutes; // стоимость в минутах эквивалента
-  const rad = Math.min(options.maxRadiusMeters ?? 1500, Math.max(250, (desiredCost * speed) / (2 * Math.PI)) * 1.25);
+  // Бюджет до 10 часов: радиус петли растёт с бюджетом до 4.5 км (потолок
+  // Overpass-данных и LINE_MAX_RADIUS_M), сверх — петля повторяет улицы.
+  const rad = Math.min(options.maxRadiusMeters ?? 4500, Math.max(250, (desiredCost * speed) / (2 * Math.PI)) * 1.25);
   const project = localProjection(center);
   const corners = loopCorners(budgetMinutes);
   const maxPlans = options.maxPlans ?? 3;

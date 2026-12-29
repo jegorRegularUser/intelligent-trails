@@ -50,7 +50,7 @@ export function Dropdown<T extends string | number>({
         type="button"
         onClick={() => setIsOpen(!isOpen)}
         className={cn(
-          "flex items-center justify-between gap-2 w-full px-4 py-2 bg-white border-2 border-slate-200 rounded-xl",
+          "flex items-center justify-between gap-2 w-full px-4 py-2 bg-[#fbf8ee] border-2 border-[#cbbd9f] rounded-xl",
           "text-sm font-medium text-slate-700 transition-all",
           "hover:border-brand-300 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500",
           isOpen && "border-brand-500 ring-2 ring-brand-500",
@@ -69,7 +69,7 @@ export function Dropdown<T extends string | number>({
 
       {/* Dropdown Menu */}
       {isOpen && (
-        <div className="absolute top-full mt-2 left-0 w-full min-w-[200px] p-2 bg-white rounded-2xl shadow-lg border border-slate-200 z-[100] flex flex-col gap-1 max-h-64 overflow-y-auto custom-scrollbar">
+        <div className="absolute top-full mt-2 left-0 w-full min-w-[200px] p-2 bg-[#fbf8ee] rounded-2xl shadow-lg border border-[#cbbd9f] z-[100] flex flex-col gap-1 max-h-64 overflow-y-auto custom-scrollbar">
           {options.map((option) => {
             const isSelected = option.value === value;
             return (
@@ -84,7 +84,7 @@ export function Dropdown<T extends string | number>({
                   "flex items-center justify-between w-full p-3 rounded-xl transition-all outline-none text-left",
                   isSelected
                     ? "bg-brand-50 border border-brand-200"
-                    : "hover:bg-slate-50 border border-transparent"
+                    : "hover:bg-[#f3ead6] border border-transparent"
                 )}
               >
                 <div className="flex flex-col items-start flex-1">

@@ -26,7 +26,7 @@ export function PillSelect<T extends string | number>({ options, value, onChange
               "px-4 py-2 rounded-full text-xs font-bold transition-all border-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500",
               isActive 
                 ? "bg-slate-800 border-slate-800 text-white shadow-md" 
-                : "bg-white border-slate-200 text-slate-600 hover:border-brand-300"
+                : "bg-[#fbf8ee] border-[#cbbd9f] text-slate-600 hover:border-brand-300"
             )}
           >
             {opt.label}

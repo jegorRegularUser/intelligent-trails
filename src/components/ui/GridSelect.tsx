@@ -41,8 +41,8 @@ export function GridSelect({ options, value, onChange, placeholder = "Выбра
         type="button"
         onClick={() => setIsOpen(!isOpen)}
         className={cn(
-          "w-full h-12 px-4 rounded-2xl border-2 bg-white flex items-center justify-between transition-colors outline-none",
-          isOpen ? "border-brand-500" : "border-slate-200 hover:border-brand-500"
+          "w-full h-12 px-4 rounded-2xl border-2 bg-[#fbf8ee] flex items-center justify-between transition-colors outline-none",
+          isOpen ? "border-brand-500" : "border-[#cbbd9f] hover:border-brand-500"
         )}
       >
         <div className="flex items-center gap-3 text-slate-700 font-medium">
@@ -59,7 +59,7 @@ export function GridSelect({ options, value, onChange, placeholder = "Выбра
       </button>
 
       {isOpen && (
-        <div className="absolute top-full mt-2 left-0 right-0 p-2 bg-white rounded-2xl shadow-float border border-slate-200 z-50 grid grid-cols-2 gap-2 max-h-60 overflow-y-auto custom-scrollbar">
+        <div className="absolute top-full mt-2 left-0 right-0 p-2 bg-[#fbf8ee] rounded-2xl shadow-float border border-[#cbbd9f] z-50 grid grid-cols-2 gap-2 max-h-60 overflow-y-auto custom-scrollbar">
           {options.map(opt => {
             const isSelected = value === opt.id;
             return (
@@ -72,7 +72,7 @@ export function GridSelect({ options, value, onChange, placeholder = "Выбра
                 }}
                 className={cn(
                   "flex items-center gap-3 p-3 rounded-xl text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-brand-500", 
-                  isSelected ? "bg-brand-50 text-brand-700" : "hover:bg-slate-50 text-slate-700"
+                  isSelected ? "bg-brand-50 text-brand-700" : "hover:bg-[#f3ead6] text-slate-700"
                 )}
               >
                 <span className={cn("shrink-0", isSelected ? "text-brand-600" : "text-slate-500")}>

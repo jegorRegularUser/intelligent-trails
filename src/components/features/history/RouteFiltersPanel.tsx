@@ -58,7 +58,7 @@ export function RouteFiltersPanel({ filters, onChange }: RouteFiltersPanelProps)
                 className={`px-3 py-2 rounded-full text-sm font-medium transition-all border-2 flex items-center gap-2 ${
                   filters.categories.includes(opt.value)
                     ? "bg-brand-500 border-brand-500 text-white shadow-md"
-                    : "bg-white border-slate-200 text-slate-600 hover:border-brand-300"
+                    : "bg-[#fbf8ee] border-[#cbbd9f] text-slate-600 hover:border-brand-300"
                 }`}
               >
                 <Icon size={16} />
@@ -84,7 +84,7 @@ export function RouteFiltersPanel({ filters, onChange }: RouteFiltersPanelProps)
                 className={`px-3 py-2 rounded-full text-sm font-medium transition-all border-2 flex items-center gap-2 ${
                   filters.transportModes.includes(opt.value)
                     ? "bg-slate-800 border-slate-800 text-white shadow-md"
-                    : "bg-white border-slate-200 text-slate-600 hover:border-slate-300"
+                    : "bg-[#fbf8ee] border-[#cbbd9f] text-slate-600 hover:border-slate-300"
                 }`}
               >
                 <Icon size={16} />

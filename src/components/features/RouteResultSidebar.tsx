@@ -173,11 +173,11 @@ export function RouteResultSidebar({ isNavigationOpen = false }: RouteResultSide
           <div className="flex items-center gap-3">
             <button
               onClick={() => setIsRouteBuilt(false)}
-              className="p-2 hover:bg-slate-100 rounded-full transition-colors text-slate-500 active:scale-95"
+              className="p-2 hover:bg-[#f3ead6] rounded-full transition-colors text-slate-500 active:scale-95"
             >
               <ArrowLeft size={20} />
             </button>
-            <h2 className="text-xl font-bold text-slate-800">{t('yourPath')}</h2>
+            <h2 className="text-xl font-bold text-atlas-ink">{t('yourPath')}</h2>
           </div>
           <div className="flex items-center gap-2">
             <button

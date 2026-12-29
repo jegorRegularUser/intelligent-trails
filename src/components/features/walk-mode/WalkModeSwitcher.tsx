@@ -41,7 +41,7 @@ export function WalkModeSwitcher({ className }: { className?: string }) {
               className={cn(
                 "flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold transition-all",
                 active
-                  ? "bg-white text-brand-600 shadow-sm"
+                  ? "bg-[#fbf8ee] text-brand-600 shadow-sm"
                   : "text-slate-500 hover:text-slate-700",
               )}
             >

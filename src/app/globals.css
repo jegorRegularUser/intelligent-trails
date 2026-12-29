@@ -2,41 +2,41 @@
 
 @theme {
   /*
-   * Бренд: одна зелёная семья (docs/ux-main-screen.md, «полевой блокнот»).
-   * brand-500 — линия маршрута на карте и акценты без текста;
-   * brand-600 — интерактивный зелёный: белый текст на нём ≥ 5:1 (WCAG AA).
+   * Атласная палитра (2026-12-29): старые токены brand и pine переопределены
+   * под «картографический атлас» — бумага и чернила с киноварным акцентом:
+   * все существующие классы (bg-brand-600, text-pine-900…) становятся атласными.
    */
-  --color-brand-50: #ecfdf5;
-  --color-brand-100: #d1fae5;
-  --color-brand-200: #a7f3d0;
-  --color-brand-300: #6ee7b7;
-  --color-brand-400: #34d399;
-  --color-brand-500: #10b981;
-  --color-brand-600: #047857;
-  --color-brand-700: #065f46;
-  --color-brand-800: #064e3b;
+  --color-brand-50: #faf6ea;
+  --color-brand-100: #f1e8d2;
+  --color-brand-200: #e3d5b4;
+  --color-brand-300: #cdb98f;
+  --color-brand-400: #b98b5e;
+  --color-brand-500: #bc3a10;
+  --color-brand-600: #bc3a10;
+  --color-brand-700: #96300e;
+  --color-brand-800: #7a2a10;
 
-  /* Глубокая зелень для брендовых тёмных поверхностей (CTA, футер) и цифр */
-  --color-pine-800: #14532d;
-  --color-pine-900: #0e3a2a;
-  --color-pine-950: #0a2b20;
+  /* Чернильные тёмные поверхности (CTA, футер, кнопки) */
+  --color-pine-800: #2a3644;
+  --color-pine-900: #1c2734;
+  --color-pine-950: #101a24;
 
   /* Акцентные цвета */
-  --color-accent-500: #f59e0b;
+  --color-accent-500: #1d6fa5;
 
   /* Цвета поверхностей и текста */
-  --color-surface-light: #f8fafc;
-  --color-surface-dark: #0f172a;
-  --color-surface-muted: #64748b;
+  --color-surface-light: #f4efe2;
+  --color-surface-dark: #182a3c;
+  --color-surface-muted: #55606b;
 
   /* Шрифты: Golos Text — интерфейс, Unbounded — дисплейные моменты
      (hero, крупные цифры тайминга); обе с кириллицей */
-  --font-sans: var(--font-golos), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-unbounded), var(--font-golos), ui-sans-serif, sans-serif;
+  --font-sans: var(--font-atlas-body), var(--font-golos), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-atlas-display), var(--font-golos), ui-sans-serif, sans-serif;
 
   /* Тени тонированы в зелень фона, не чёрные (check: shadows have a hue) */
-  --shadow-card: 0 4px 6px -1px rgba(14, 58, 42, 0.07), 0 2px 4px -1px rgba(14, 58, 42, 0.05);
-  --shadow-float: 0 20px 25px -5px rgba(14, 58, 42, 0.14), 0 10px 10px -5px rgba(14, 58, 42, 0.06);
+  --shadow-card: 0 4px 6px -1px rgba(24, 42, 60, 0.08), 0 2px 4px -1px rgba(24, 42, 60, 0.05);
+  --shadow-float: 0 20px 25px -5px rgba(24, 42, 60, 0.16), 0 10px 10px -5px rgba(24, 42, 60, 0.07);
 }
 
 .custom-scrollbar {

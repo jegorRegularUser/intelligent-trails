@@ -127,14 +127,14 @@ export const PreferencesSettings = ({
   return (
     <Card className="flex flex-col gap-6">
       <div>
-        <h2 className="text-xl font-bold text-slate-900">{t("preferences")}</h2>
+        <h2 className="text-xl font-bold text-atlas-ink">{t("preferences")}</h2>
       </div>
 
       <div className="flex flex-col">
         {/* Настройка: Язык интерфейса */}
         <div className="flex items-center justify-between py-4 border-b border-slate-100 first:pt-0 last:border-0 last:pb-0">
           <div className="flex flex-col pr-4">
-            <span className="text-sm font-medium text-slate-900">{t("language")}</span>
+            <span className="text-sm font-medium text-atlas-ink">{t("language")}</span>
             <span className="text-xs text-slate-500 mt-0.5">{t("languageDesc")}</span>
           </div>
           <Dropdown
@@ -149,7 +149,7 @@ export const PreferencesSettings = ({
         <div className="flex flex-col py-4 border-b border-slate-100 first:pt-0 last:border-0 last:pb-0 gap-3">
           <div className="flex items-center justify-between">
             <div className="flex flex-col pr-4 flex-1">
-              <span className="text-sm font-medium text-slate-900">{t("mapLanguage")}</span>
+              <span className="text-sm font-medium text-atlas-ink">{t("mapLanguage")}</span>
               <span className="text-xs text-slate-500 mt-0.5">{t("mapLanguageDesc")}</span>
             </div>
             <label className="flex items-center gap-2 cursor-pointer">
@@ -178,7 +178,7 @@ export const PreferencesSettings = ({
         {/* Настройка: Единицы измерения */}
         <div className="flex items-center justify-between py-4 border-b border-slate-100 first:pt-0 last:border-0 last:pb-0">
           <div className="flex flex-col pr-4">
-            <span className="text-sm font-medium text-slate-900">{t("distanceUnit")}</span>
+            <span className="text-sm font-medium text-atlas-ink">{t("distanceUnit")}</span>
             <span className="text-xs text-slate-500 mt-0.5">{t("distanceUnitDesc")}</span>
           </div>
           <Dropdown

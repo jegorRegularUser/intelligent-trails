@@ -14,7 +14,7 @@ import { cn } from '@/utils/cn';
 const OPEN_BADGE_STYLES = {
   open: 'bg-brand-50 text-brand-600 border-brand-100',
   closed: 'bg-red-50 text-red-600 border-red-100',
-  unknown: 'bg-slate-100 text-slate-500 border-slate-200',
+  unknown: 'bg-slate-100 text-slate-500 border-[#cbbd9f]',
 } as const;
 
 const OPEN_BADGE_DOT = {
@@ -75,7 +75,7 @@ export function PlaceCard({ card, reason, className }: PlaceCardProps) {
 
   return (
     <section
-      className={cn('rounded-2xl border border-slate-200 bg-white p-4 shadow-card', className)}
+      className={cn('rounded-2xl border border-[#cbbd9f] bg-[#fbf8ee] p-4 shadow-card', className)}
       aria-label={card.displayName}
     >
       <div className="flex items-start gap-3">
@@ -91,7 +91,7 @@ export function PlaceCard({ card, reason, className }: PlaceCardProps) {
             ) : null}
             <OpenBadge state={card.openState} />
           </div>
-          <h3 className="mt-0.5 truncate text-base font-semibold text-slate-900">
+          <h3 className="mt-0.5 truncate text-base font-semibold text-atlas-ink">
             {card.displayName}
           </h3>
           {hasMetaLine ? (

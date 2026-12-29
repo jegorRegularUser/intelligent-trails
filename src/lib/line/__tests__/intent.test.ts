@@ -34,9 +34,9 @@ describe('line/intent — время', () => {
     expect(parseBudgetMinutes('хочу проветриться')).toBeNull();
   });
 
-  it('клампинг: <10 → 10, >240 → 240', () => {
-    expect(parseBudgetMinutes('5 минут')).toBe(10);
-    expect(parseBudgetMinutes('500 минут')).toBe(240);
+  it('клампинг: <5 → 5, >600 → 600', () => {
+    expect(parseBudgetMinutes('2 минуты')).toBe(5);
+    expect(parseBudgetMinutes('900 минут')).toBe(600);
   });
 });
 

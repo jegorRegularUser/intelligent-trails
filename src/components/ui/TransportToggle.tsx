@@ -30,7 +30,7 @@ export function TransportToggle({ options, activeValue, onChange, className }: T
               "relative flex-1 flex items-center justify-center h-10 rounded-xl text-sm font-medium transition-all duration-200",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500",
               isActive 
-                ? "bg-white text-brand-600 shadow-sm" // Активная вкладка выглядит как "приподнятая" карточка
+                ? "bg-[#fbf8ee] text-brand-600 shadow-sm" // Активная вкладка выглядит как "приподнятая" карточка
                 : "text-slate-500 hover:text-slate-700 hover:bg-slate-200/50"
             )}
           >

@@ -3,7 +3,7 @@ import { cn } from "@/utils/cn";
 
 const iconButtonVariants = {
   ghost: "bg-transparent text-slate-400 hover:text-brand-500 hover:bg-brand-50",
-  outline: "bg-white text-slate-600 border-2 border-slate-200 hover:border-brand-500 hover:text-brand-600",
+  outline: "bg-[#fbf8ee] text-slate-600 border-2 border-[#cbbd9f] hover:border-brand-500 hover:text-brand-600",
   primary: "bg-brand-500 text-white hover:bg-brand-600",
   danger: "bg-transparent text-slate-400 hover:text-red-500 hover:bg-red-50",
 };

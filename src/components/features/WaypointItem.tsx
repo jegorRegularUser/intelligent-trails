@@ -164,7 +164,7 @@ export function WaypointItem({
       <div className="flex-1 pt-1 min-w-0">
         {isEditing ? (
           /* --- РЕЖИМ РЕДАКТИРОВАНИЯ --- */
-          <div className="flex flex-col gap-4 p-4 bg-white rounded-2xl border border-brand-100 shadow-sm animate-in fade-in zoom-in duration-200">
+          <div className="flex flex-col gap-4 p-4 bg-[#fbf8ee] rounded-2xl border border-brand-100 shadow-sm animate-in fade-in zoom-in duration-200">
              <div className="flex items-center justify-between">
               <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">
                 {variant === "start" ? t("startPointLabel") : variant === "end" ? t("endPointLabel") : `${t("waypointLabel")} ${index}`}
@@ -182,14 +182,14 @@ export function WaypointItem({
                 <button
                   type="button"
                   onClick={() => setDraft(prev => ({ ...prev, type: "category" }))}
-                  className={cn("flex-1 text-[10px] font-bold py-1.5 rounded-lg transition-all", currentType === "category" ? "bg-white shadow-sm text-brand-600" : "text-slate-500 hover:text-slate-700")}
+                  className={cn("flex-1 text-[10px] font-bold py-1.5 rounded-lg transition-all", currentType === "category" ? "bg-[#fbf8ee] shadow-sm text-brand-600" : "text-slate-500 hover:text-slate-700")}
                 >
                   {t("typeCategory").toUpperCase()}
                 </button>
                 <button
                   type="button"
                   onClick={() => setDraft(prev => ({ ...prev, type: "address" }))}
-                  className={cn("flex-1 text-[10px] font-bold py-1.5 rounded-lg transition-all", currentType === "address" ? "bg-white shadow-sm text-brand-600" : "text-slate-500 hover:text-slate-700")}
+                  className={cn("flex-1 text-[10px] font-bold py-1.5 rounded-lg transition-all", currentType === "address" ? "bg-[#fbf8ee] shadow-sm text-brand-600" : "text-slate-500 hover:text-slate-700")}
                 >
                   {t("typeAddress").toUpperCase()}
                 </button>
@@ -263,7 +263,7 @@ export function WaypointItem({
               ) : (
                 /* Приоритет 2: Статический текст для адресов или точек без альтернатив */
                 <div className="flex flex-col">
-                  <h3 className="font-bold text-slate-800 leading-tight truncate">
+                  <h3 className="font-bold text-atlas-ink leading-tight truncate">
                     {displayTitle}
                   </h3>
                   {displaySubtitle && (

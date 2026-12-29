@@ -33,36 +33,36 @@ export function RouteStatsCard({ routes }: RouteStatsCardProps) {
     .map(([cat]) => cat);
 
   return (
-    <div className="bg-gradient-to-br from-brand-50 to-blue-50 rounded-3xl p-4 sm:p-6 border border-slate-200">
+    <div className="bg-gradient-to-br from-brand-50 to-blue-50 rounded-3xl p-4 sm:p-6 border border-[#cbbd9f]">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         {/* Статистика */}
         <div className="flex flex-wrap gap-4 sm:gap-6">
           <div className="flex items-center gap-3">
-            <div className="flex items-center justify-center w-10 h-10 bg-white rounded-xl shrink-0">
+            <div className="flex items-center justify-center w-10 h-10 bg-[#fbf8ee] rounded-xl shrink-0">
               <Route size={20} className="text-brand-500" />
             </div>
             <div>
-              <div className="text-xl sm:text-2xl font-bold text-slate-800">{totalRoutes}</div>
+              <div className="text-xl sm:text-2xl font-bold text-atlas-ink">{totalRoutes}</div>
               <div className="text-xs text-slate-600">{t("totalRoutes")}</div>
             </div>
           </div>
 
           <div className="flex items-center gap-3">
-            <div className="flex items-center justify-center w-10 h-10 bg-white rounded-xl shrink-0">
+            <div className="flex items-center justify-center w-10 h-10 bg-[#fbf8ee] rounded-xl shrink-0">
               <MapPin size={20} className="text-blue-500" />
             </div>
             <div>
-              <div className="text-xl sm:text-2xl font-bold text-slate-800">{formatDistance(totalDistance, locale, distanceUnit)}</div>
+              <div className="text-xl sm:text-2xl font-bold text-atlas-ink">{formatDistance(totalDistance, locale, distanceUnit)}</div>
               <div className="text-xs text-slate-600">{t("totalDistance")}</div>
             </div>
           </div>
 
           <div className="flex items-center gap-3">
-            <div className="flex items-center justify-center w-10 h-10 bg-white rounded-xl shrink-0">
+            <div className="flex items-center justify-center w-10 h-10 bg-[#fbf8ee] rounded-xl shrink-0">
               <Clock size={20} className="text-purple-500" />
             </div>
             <div>
-              <div className="text-xl sm:text-2xl font-bold text-slate-800">{Math.round(totalDuration / 60)}ч</div>
+              <div className="text-xl sm:text-2xl font-bold text-atlas-ink">{Math.round(totalDuration / 60)}ч</div>
               <div className="text-xs text-slate-600">{t("totalTime")}</div>
             </div>
           </div>
@@ -77,7 +77,7 @@ export function RouteStatsCard({ routes }: RouteStatsCardProps) {
               return category && Icon ? (
                 <div
                   key={cat}
-                  className="flex items-center gap-2 px-3 py-2 bg-white rounded-xl"
+                  className="flex items-center gap-2 px-3 py-2 bg-[#fbf8ee] rounded-xl"
                 >
                   <Icon size={16} className="text-brand-500" />
                   <span className="text-sm font-bold text-slate-700">

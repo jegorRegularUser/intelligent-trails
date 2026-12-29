@@ -26,19 +26,19 @@ interface ToastContextType {
 
 const TOAST_STYLES: Record<ToastType, { container: string; icon: typeof CheckCircle2 }> = {
   success: {
-    container: "bg-white border border-emerald-200 text-emerald-900 shadow-emerald-100/50",
+    container: "bg-[#fbf8ee] border border-emerald-200 text-emerald-900 shadow-emerald-100/50",
     icon: CheckCircle2,
   },
   error: {
-    container: "bg-white border border-red-200 text-red-900 shadow-red-100/50",
+    container: "bg-[#fbf8ee] border border-red-200 text-red-900 shadow-red-100/50",
     icon: AlertCircle,
   },
   warning: {
-    container: "bg-white border border-amber-200 text-amber-900 shadow-amber-100/50",
+    container: "bg-[#fbf8ee] border border-amber-200 text-amber-900 shadow-amber-100/50",
     icon: AlertTriangle,
   },
   info: {
-    container: "bg-white border border-slate-200 text-slate-800 shadow-slate-200/50",
+    container: "bg-[#fbf8ee] border border-[#cbbd9f] text-atlas-ink shadow-slate-200/50",
     icon: Info,
   },
 };

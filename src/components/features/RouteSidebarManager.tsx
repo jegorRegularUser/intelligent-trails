@@ -119,7 +119,7 @@ export function RouteSidebarManager({ sketch = false }: { sketch?: boolean } = {
 
   if (isInitializing) {
     return (
-      <div className="fixed left-4 right-4 bottom-28 md:absolute md:left-6 md:right-auto md:top-6 md:bottom-auto md:w-[400px] bg-white p-8 md:p-10 rounded-3xl shadow-float z-40 flex flex-col items-center gap-4">
+      <div className="fixed left-4 right-4 bottom-28 md:absolute md:left-6 md:right-auto md:top-6 md:bottom-auto md:w-[400px] bg-[#fbf8ee] p-8 md:p-10 rounded-3xl shadow-float z-40 flex flex-col items-center gap-4">
          <div className="w-12 h-12 border-4 border-brand-100 border-t-brand-500 rounded-full animate-spin" />
          <p className="text-slate-600 font-bold text-lg">Загружаем маршрут...</p>
       </div>

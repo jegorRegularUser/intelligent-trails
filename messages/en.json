@@ -112,7 +112,17 @@
     "lineUnitM": "m",
     "lineShare": "Share",
     "lineShareCopied": "Link copied",
-    "lineShareCopy": "Copy this walk link:"
+    "lineShareCopy": "Copy this walk link:",
+    "timeChip": "{minutes} min",
+    "lineTimeCustomLabel": "Custom time, minutes",
+    "lineTimeCustomHint": "from {min} to {max} min",
+    "lineFormLegend": "Walk type",
+    "lineFormLoop": "Loop — back to start",
+    "lineFormA2B": "To a place",
+    "lineEndLegend": "Where to",
+    "lineEndPlaceholder": "Destination address or place",
+    "lineNeedEnd": "Tell us where to go — destination address",
+    "lineMyLocation": "my location"
   },
   "Builder": {
     "title": "Intelligent Route Planner",

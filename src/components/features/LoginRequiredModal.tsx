@@ -22,7 +22,7 @@ export function LoginRequiredModal({ isOpen, onClose }: LoginRequiredModalProps)
             <Bookmark size={24} className="text-brand-600" />
           </div>
           <div>
-            <h3 className="text-xl font-bold text-slate-800 mb-1">{t("title")}</h3>
+            <h3 className="text-xl font-bold text-atlas-ink mb-1">{t("title")}</h3>
             <p className="text-sm text-slate-500">{t("subtitle")}</p>
           </div>
         </div>

@@ -47,7 +47,7 @@ export function Modal({ isOpen, onClose, children, className, showCloseButton = 
       {/* Modal Content */}
       <div
         className={cn(
-          "relative bg-white rounded-3xl shadow-2xl max-w-md w-full mx-4 animate-in zoom-in-95 fade-in duration-200",
+          "relative bg-[#fbf8ee] rounded-3xl shadow-2xl max-w-md w-full mx-4 animate-in zoom-in-95 fade-in duration-200",
           className
         )}
         onClick={(e) => e.stopPropagation()}
@@ -55,7 +55,7 @@ export function Modal({ isOpen, onClose, children, className, showCloseButton = 
         {showCloseButton && (
           <button
             onClick={onClose}
-            className="absolute top-4 right-4 p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
+            className="absolute top-4 right-4 p-2 text-slate-400 hover:text-slate-600 hover:bg-[#f3ead6] rounded-xl transition-colors"
             aria-label="Закрыть"
           >
             <X size={20} />

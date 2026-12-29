@@ -3,9 +3,9 @@ import { cn } from "@/utils/cn";
 
 // Варианты дизайна для разных ситуаций
 const inputVariants = {
-  default: "bg-white border-slate-200 focus:border-brand-500 focus:ring-brand-500/20",
-  filled: "bg-slate-100 border-transparent hover:bg-slate-200 focus:bg-white focus:border-brand-500 focus:ring-brand-500/20",
-  ghost: "bg-transparent border-transparent hover:bg-slate-100 focus:bg-white focus:border-brand-500 focus:ring-brand-500/20",
+  default: "bg-[#fbf8ee] border-[#cbbd9f] focus:border-brand-500 focus:ring-brand-500/20",
+  filled: "bg-slate-100 border-transparent hover:bg-slate-200 focus:bg-[#fbf8ee] focus:border-brand-500 focus:ring-brand-500/20",
+  ghost: "bg-transparent border-transparent hover:bg-[#f3ead6] focus:bg-[#fbf8ee] focus:border-brand-500 focus:ring-brand-500/20",
 };
 
 export interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'size'> {
@@ -49,7 +49,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             disabled={disabled}
             className={cn(
               // Базовые стили (высота 48px для удобного тапа на мобилке)
-              "w-full h-12 text-base text-slate-900 placeholder:text-slate-400",
+              "w-full h-12 text-base text-atlas-ink placeholder:text-slate-400",
               "border-2 outline-none transition-all duration-200",
               "focus:ring-4", // Кольцо фокуса
               "disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-slate-50",

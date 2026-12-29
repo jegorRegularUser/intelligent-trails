@@ -308,7 +308,7 @@ export function RouteBuilderSidebar({ isNavigationOpen = false }: RouteBuilderSi
       <RoutePanel
         isNavigationOpen={isNavigationOpen}
         header={
-          <div className="flex items-center gap-3 text-slate-800">
+          <div className="flex items-center gap-3 text-atlas-ink">
             <div className="p-2 bg-brand-100 rounded-xl text-brand-600">
               <Navigation size={20} />
             </div>
@@ -370,13 +370,13 @@ export function RouteBuilderSidebar({ isNavigationOpen = false }: RouteBuilderSi
               <div className="flex bg-slate-100 p-1 rounded-xl w-full">
                 <button
                   onClick={() => updateWaypoint(wp.id, { type: "category" })}
-                  className={cn("flex-1 text-xs font-bold py-2 rounded-lg transition-all", wp.type === "category" ? "bg-white shadow-sm text-brand-600" : "text-slate-500 hover:text-slate-700")}
+                  className={cn("flex-1 text-xs font-bold py-2 rounded-lg transition-all", wp.type === "category" ? "bg-[#fbf8ee] shadow-sm text-brand-600" : "text-slate-500 hover:text-slate-700")}
                 >
                   {t("typeCategory")}
                 </button>
                 <button
                   onClick={() => updateWaypoint(wp.id, { type: "address" })}
-                  className={cn("flex-1 text-xs font-bold py-2 rounded-lg transition-all", wp.type === "address" ? "bg-white shadow-sm text-brand-600" : "text-slate-500 hover:text-slate-700")}
+                  className={cn("flex-1 text-xs font-bold py-2 rounded-lg transition-all", wp.type === "address" ? "bg-[#fbf8ee] shadow-sm text-brand-600" : "text-slate-500 hover:text-slate-700")}
                 >
                   {t("typeAddress")}
                 </button>
@@ -442,13 +442,13 @@ export function RouteBuilderSidebar({ isNavigationOpen = false }: RouteBuilderSi
             <div className="flex bg-slate-100 p-1 rounded-xl w-full">
               <button
                 onClick={() => setEndPointType("address")}
-                className={cn("flex-1 text-xs font-bold py-2 rounded-lg transition-all", endPointType === "address" ? "bg-white shadow-sm text-brand-600" : "text-slate-500 hover:text-slate-700")}
+                className={cn("flex-1 text-xs font-bold py-2 rounded-lg transition-all", endPointType === "address" ? "bg-[#fbf8ee] shadow-sm text-brand-600" : "text-slate-500 hover:text-slate-700")}
               >
                 {t("typeAddress")}
               </button>
               <button
                 onClick={() => setEndPointType("category")}
-                className={cn("flex-1 text-xs font-bold py-2 rounded-lg transition-all", endPointType === "category" ? "bg-white shadow-sm text-brand-600" : "text-slate-500 hover:text-slate-700")}
+                className={cn("flex-1 text-xs font-bold py-2 rounded-lg transition-all", endPointType === "category" ? "bg-[#fbf8ee] shadow-sm text-brand-600" : "text-slate-500 hover:text-slate-700")}
               >
                 {t("typeCategory")}
               </button>
@@ -483,7 +483,7 @@ export function RouteBuilderSidebar({ isNavigationOpen = false }: RouteBuilderSi
             type="button"
             onClick={() => void handleOptimizeOrder()}
             disabled={isOptimizing || !startPoint || isGenerating}
-            className="flex w-full items-center justify-center gap-2 rounded-2xl border border-slate-200 py-3 text-sm font-semibold text-slate-700 transition-colors hover:border-brand-500 hover:text-brand-600 disabled:opacity-50"
+            className="flex w-full items-center justify-center gap-2 rounded-2xl border border-[#cbbd9f] py-3 text-sm font-semibold text-slate-700 transition-colors hover:border-brand-500 hover:text-brand-600 disabled:opacity-50"
           >
             <Wand2 size={16} />
             {isOptimizing ? t("optimizing") : t("optimizeOrder")}

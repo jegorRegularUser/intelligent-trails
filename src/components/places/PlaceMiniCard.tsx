@@ -65,20 +65,20 @@ export function PlaceMiniCard({
         className={cn('absolute z-20 hidden md:block', className)}
       >
         {variant === 'full' ? (
-          <div className="w-[300px] rounded-2xl border border-slate-200 bg-white shadow-float">
+          <div className="w-[300px] rounded-2xl border border-[#cbbd9f] bg-[#fbf8ee] shadow-float">
             <PlaceCard card={card} reason={reason} />
           </div>
         ) : (
           <button
             type="button"
             onClick={onExpand}
-            className="flex max-w-[260px] items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-left shadow-float transition-colors hover:border-brand-200"
+            className="flex max-w-[260px] items-center gap-2.5 rounded-xl border border-[#cbbd9f] bg-[#fbf8ee] px-3 py-2 text-left shadow-float transition-colors hover:border-brand-200"
           >
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-600">
               <Icon className="h-4 w-4" aria-hidden />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-semibold text-slate-900">
+              <span className="block truncate text-sm font-semibold text-atlas-ink">
                 {card.displayName}
               </span>
               {metaLine ? (

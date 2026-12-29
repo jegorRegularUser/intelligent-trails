@@ -164,7 +164,7 @@ export function AddressInput({ placeholder = "Введите адрес...", onS
       />
 
       {isOpen && suggestions.length > 0 && (
-        <ul className="absolute z-50 w-full mt-2 bg-white rounded-2xl shadow-float border border-slate-200 overflow-y-auto max-h-60 custom-scrollbar">
+        <ul className="absolute z-50 w-full mt-2 bg-[#fbf8ee] rounded-2xl shadow-float border border-[#cbbd9f] overflow-y-auto max-h-60 custom-scrollbar">
           {suggestions.map((item, index) => (
             <li
               key={index}
@@ -175,7 +175,7 @@ export function AddressInput({ placeholder = "Введите адрес...", onS
                 <MapPin size={20} />
               </div>
               <div className="flex flex-col overflow-hidden">
-                <span className="font-bold text-slate-800 truncate">{item.title}</span>
+                <span className="font-bold text-atlas-ink truncate">{item.title}</span>
                 <span className="text-sm text-slate-500 truncate">{item.subtitle}</span>
               </div>
             </li>

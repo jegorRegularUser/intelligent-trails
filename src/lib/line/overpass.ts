@@ -11,10 +11,12 @@ import {
   type LineWay,
 } from './types';
 
-/** Радиус поиска от бюджета: 1.35 км/ч покрывает ~0.9·v·B/2, потолок 1800 м. */
+/** Радиус поиска от бюджета: половина проходимого пути ×0.9. Потолок — 4500 м
+ *  (10-часовой пеший поход: r=4 км отдаёт ~14k ways / 7 МБ за 2.4 с — живой замер). */
+export const LINE_MAX_RADIUS_M = 4500;
 export function lineSearchRadiusMeters(budgetMinutes: number, speedKmh = 4.5): number {
   const half = (speedKmh * 1000 * budgetMinutes) / 60 / 2;
-  return Math.round(Math.min(1800, Math.max(500, half * 0.9)));
+  return Math.round(Math.min(LINE_MAX_RADIUS_M, Math.max(500, half * 0.9)));
 }
 
 const EARTH_M_PER_DEG = 6371008.8 * (Math.PI / 180);
@@ -34,7 +36,7 @@ function bboxOf(center: LatLng, radiusMeters: number): [number, number, number, 
 /** Overpass QL: все улицы в радиусе (bbox-фильтр + out geom — клип геометрии). */
 export function streetsQuery(center: LatLng, radiusMeters: number): string {
   const [s, w, n, e] = bboxOf(center, radiusMeters);
-  return `[out:json][timeout:25];way["highway"](${s},${w},${n},${e});out tags geom;`;
+  return `[out:json][timeout:60];way["highway"](${s},${w},${n},${e});out tags geom;`;
 }
 
 /** Overpass QL: вода и зелень в радиусе. */
@@ -42,7 +44,7 @@ export function natureQuery(center: LatLng, radiusMeters: number): string {
   const [s, w, n, e] = bboxOf(center, radiusMeters);
   const bb = `${s},${w},${n},${e}`;
   return [
-    '[out:json][timeout:25];',
+    '[out:json][timeout:60];',
     '(',
     `  way["natural"="water"](${bb});`,
     `  way["waterway"~"^(riverbank|canal)$"](${bb});`,

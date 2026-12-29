@@ -1,17 +1,18 @@
 "use client";
 
-// Главная панель новой концепции «линия» (docs/PRODUCT.md ревизия 2026-12-29):
-// одно поле «Как хочешь гулять?» + чипы времени + кнопка. Выдача — линия на
-// карте + метрики (время, дистанция) + «Другой вариант» + «В путь».
+// Главная панель концепции «линия» (docs/PRODUCT.md ревизия 2026-12-29):
+//   - поле «Как хочешь гулять?» (свободный текст, оси через модель);
+//   - время — произвольное число минут (5..600) + быстрые чипы-пресеты;
+//   - вид прогулки: «Петля» (вернуться к старту) или «До места» (А→Б);
+//   - откуда (геолокация по умолчанию, адрес можно поменять) и куда
+//     (для «До места» — обязательный адрес);
+//   - выдача: линия на карте + метрики + «Другой вариант» + «В путь» +
+//     «Поделиться» (?l=).
 // Никаких остановок, сценариев-кнопок и системных описаний прогулки.
-//
-// Разбор свободного текста: регулярки (время/темп/форма) + осмысловые оси
-// через клиентскую embedding-модель (intentModel.ts) — при фокусе поле
-// начинает тихо грузить модель (~118 МБ, HF CDN, кэш браузера).
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { Loader2, MapPin, Navigation, RefreshCw, Share2 } from "lucide-react";
 import { useQuickWalkMapStore } from "@/store/useQuickWalkMapStore";
 import { buildLineAction } from "@/actions/line";
@@ -21,12 +22,10 @@ import { decodeLineShare, lineShareUrl } from "@/lib/line/shareCodec";
 import { AddressInput } from "@/components/ui/AddressInput";
 import { RoutePanel } from "@/components/ui/RoutePanel";
 
-const TIME_CHIPS: { minutes: number; key: string }[] = [
-  { minutes: 30, key: "time30" },
-  { minutes: 45, key: "lineTime45" },
-  { minutes: 60, key: "time60" },
-  { minutes: 90, key: "time90" },
-];
+/** Быстрые пресеты времени — клик подставляет значение в поле (не потолок). */
+const TIME_CHIPS = [15, 30, 45, 60, 90, 120];
+const MIN_BUDGET = 5;
+const MAX_BUDGET = 600;
 
 function sampleForMaps(geometry: [number, number][], max = 10): [number, number][] {
   if (geometry.length <= max) return geometry;
@@ -58,14 +57,24 @@ function getCurrentStart(): Promise<[number, number]> {
   });
 }
 
+function normalizeBudget(raw: number): number {
+  if (!Number.isFinite(raw)) return 60;
+  return Math.round(Math.min(MAX_BUDGET, Math.max(MIN_BUDGET, raw)));
+}
+
+type WalkForm = "loop" | "a2b";
+
 export function LinePanel({ isNavigationOpen = false }: { isNavigationOpen?: boolean }) {
   const t = useTranslations("WalkUI");
-  const locale = useLocale();
   const searchParams = useSearchParams();
   const [text, setText] = useState("");
   const [minutes, setMinutes] = useState<number>(60);
+  const [minutesText, setMinutesText] = useState("60");
+  const [form, setForm] = useState<WalkForm>("loop");
   const [start, setStart] = useState<[number, number] | null>(null);
-  const [needsAddress, setNeedsAddress] = useState(false);
+  const [startLabel, setStartLabel] = useState<string | null>(null);
+  const [geoDenied, setGeoDenied] = useState(false);
+  const [end, setEnd] = useState<[number, number] | null>(null);
   const [phase, setPhase] = useState<"idle" | "building" | "ready" | "error">("idle");
   const [error, setError] = useState<string | null>(null);
   const [plans, setPlans] = useState<LinePlan[] | null>(null);
@@ -94,46 +103,55 @@ export function LinePanel({ isNavigationOpen = false }: { isNavigationOpen?: boo
   useEffect(() => {
     if (start) return;
     getCurrentStart()
-      .then((coords) => setStart(coords))
-      .catch(() => setNeedsAddress(true));
+      .then((coords) => {
+        setStart(coords);
+        setStartLabel(t("lineMyLocation"));
+        setGeoDenied(false);
+      })
+      .catch(() => setGeoDenied(true));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const build = useCallback(
-    async (withModel: boolean) => {
-      if (!start) {
-        setNeedsAddress(true);
+  const build = useCallback(async () => {
+    if (!start) {
+      setGeoDenied(true);
+      return;
+    }
+    if (form === "a2b" && !end) {
+      setError(t("lineNeedEnd"));
+      return;
+    }
+    const seq = ++requestSeq.current;
+    setPhase("building");
+    setError(null);
+    try {
+      let axes: { quiet?: number; courtyard?: number; nature?: number; relief?: "flat" | "any" | "climb" } | undefined;
+      if (text.trim()) axes = await extractModelAxes(text);
+      const res = await buildLineAction({
+        text,
+        start,
+        axes,
+        budgetMinutes: normalizeBudget(minutes),
+        end: form === "a2b" ? end ?? undefined : undefined,
+      });
+      if (seq !== requestSeq.current) return;
+      if (!res.ok || !res.plan) {
+        setPhase("error");
+        setError(res.error ?? t("lineBuildError"));
         return;
       }
-      const seq = ++requestSeq.current;
-      setPhase("building");
-      setError(null);
-      try {
-        let axes: { quiet?: number; courtyard?: number; nature?: number; relief?: "flat" | "any" | "climb" } | undefined;
-        if (withModel && text.trim()) {
-          axes = await extractModelAxes(text);
-        }
-        const res = await buildLineAction({ text, start, axes, budgetMinutes: minutes });
-        if (seq !== requestSeq.current) return;
-        if (!res.ok || !res.plan) {
-          setPhase("error");
-          setError(res.error ?? t("lineBuildError"));
-          return;
-        }
-        const all = [res.plan, ...res.plan.alternatives];
-        setPlans(all);
-        setPlanIndex(0);
-        setPhase("ready");
-        mapStore.setWalk(res.plan.geometry, "", [], { fit: true });
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-      } catch (e) {
-        if (seq !== requestSeq.current) return;
-        setPhase("error");
-        setError(e instanceof Error ? e.message : t("lineBuildError"));
-      }
-    },
-    [start, text, minutes, t, mapStore],
-  );
+      const all = [res.plan, ...res.plan.alternatives];
+      setPlans(all);
+      setPlanIndex(0);
+      setPhase("ready");
+      mapStore.setWalk(res.plan.geometry, "", [], { fit: true });
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    } catch (e) {
+      if (seq !== requestSeq.current) return;
+      setPhase("error");
+      setError(e instanceof Error ? e.message : t("lineBuildError"));
+    }
+  }, [start, end, form, text, minutes, t, mapStore]);
 
   const showPlan = useCallback(
     (index: number) => {
@@ -152,9 +170,21 @@ export function LinePanel({ isNavigationOpen = false }: { isNavigationOpen?: boo
     showPlan((planIndex + 1) % plans.length);
   }, [plans, planIndex, showPlan]);
 
-  const onAddressSelect = useCallback((coords: [number, number], _text: string) => {
+  const onStartSelect = useCallback((coords: [number, number], address: string) => {
     setStart(coords);
-    setNeedsAddress(false);
+    setStartLabel(address);
+    setGeoDenied(false);
+  }, []);
+
+  const onEndSelect = useCallback((coords: [number, number]) => {
+    setEnd(coords);
+    setError(null);
+  }, []);
+
+  const onMinutesChange = useCallback((raw: string) => {
+    setMinutesText(raw);
+    const num = Number.parseInt(raw, 10);
+    if (Number.isFinite(num)) setMinutes(normalizeBudget(num));
   }, []);
 
   const metrics = useMemo(() => {
@@ -183,9 +213,12 @@ export function LinePanel({ isNavigationOpen = false }: { isNavigationOpen?: boo
   const building = phase === "building";
 
   return (
-    <RoutePanel isNavigationOpen={isNavigationOpen} phase={phase === "idle" ? "idle" : phase === "building" ? "building" : phase === "ready" ? "ready" : "error"}>
+    <RoutePanel
+      isNavigationOpen={isNavigationOpen}
+      phase={phase === "idle" ? "idle" : phase === "building" ? "building" : phase === "ready" ? "ready" : "error"}
+    >
       <div className="font-atlas-body text-atlas-ink flex flex-col gap-5">
-        {/* Поле намерения — единственный обязательный вход */}
+        {/* Поле намерения */}
         <div>
           <label className="font-atlas-display text-2xl leading-tight block mb-1">
             {t("lineScreenTitle")}
@@ -201,52 +234,106 @@ export function LinePanel({ isNavigationOpen = false }: { isNavigationOpen?: boo
           />
         </div>
 
-        {/* Время: чипы */}
+        {/* Время: произвольное число минут + быстрые пресеты */}
         <div>
           <div className="font-atlas-mono text-[11px] uppercase tracking-wider text-atlas-ink-muted mb-2">
             {t("timeLegend")}
           </div>
-          <div className="flex flex-wrap gap-2">
-            {TIME_CHIPS.map((chip) => (
+          <div className="flex flex-wrap gap-2 mb-2">
+            {TIME_CHIPS.map((m) => (
               <button
-                key={chip.minutes}
+                key={m}
                 type="button"
-                onClick={() => setMinutes(chip.minutes)}
+                onClick={() => {
+                  setMinutes(m);
+                  setMinutesText(String(m));
+                }}
                 className={
-                  "rounded-full border px-3.5 py-1.5 text-sm transition-colors " +
-                  (minutes === chip.minutes
+                  "rounded-full border px-3 py-1.5 text-sm transition-colors " +
+                  (minutes === m
                     ? "bg-atlas-ink text-atlas-paper border-atlas-ink"
                     : "bg-transparent text-atlas-ink border-[#cbbd9f] hover:border-atlas-ink")
                 }
               >
-                {t(chip.key)}
+                {t("timeChip", { minutes: m })}
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center gap-2">
+            <input
+              type="number"
+              inputMode="numeric"
+              min={MIN_BUDGET}
+              max={MAX_BUDGET}
+              value={minutesText}
+              onChange={(e) => onMinutesChange(e.target.value)}
+              onBlur={() => setMinutesText(String(normalizeBudget(minutes)))}
+              aria-label={t("lineTimeCustomLabel")}
+              className="w-24 rounded-xl border border-[#cbbd9f] bg-[#fbf8ee] px-3 py-2 text-base outline-none focus:border-atlas-ink font-atlas-mono"
+            />
+            <span className="text-sm text-atlas-ink-muted">{t("lineTimeCustomHint", { min: MIN_BUDGET, max: MAX_BUDGET })}</span>
+          </div>
+        </div>
+
+        {/* Вид прогулки */}
+        <div>
+          <div className="font-atlas-mono text-[11px] uppercase tracking-wider text-atlas-ink-muted mb-2">
+            {t("lineFormLegend")}
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            {(["loop", "a2b"] as const).map((id) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setForm(id)}
+                className={
+                  "rounded-xl border px-3 py-2 text-sm transition-colors " +
+                  (form === id
+                    ? "bg-atlas-ink text-atlas-paper border-atlas-ink"
+                    : "bg-transparent text-atlas-ink border-[#cbbd9f] hover:border-atlas-ink")
+                }
+              >
+                {id === "loop" ? t("lineFormLoop") : t("lineFormA2B")}
               </button>
             ))}
           </div>
         </div>
 
-        {/* Старт: адрес, если геолокацию не дали */}
-        {needsAddress && (
+        {/* Откуда */}
+        <div>
+          <div className="font-atlas-mono text-[11px] uppercase tracking-wider text-atlas-ink-muted mb-2 flex items-center gap-1">
+            <MapPin size={12} /> {t("lineStartLegend")}
+            {startLabel ? <span className="normal-case tracking-normal text-atlas-ink"> — {startLabel}</span> : null}
+          </div>
+          <AddressInput
+            placeholder={t("lineStartPlaceholder")}
+            onSelect={onStartSelect}
+            errorText={geoDenied && !start ? t("geoDenied") : null}
+          />
+        </div>
+
+        {/* Куда — только для А→Б */}
+        {form === "a2b" && (
           <div>
             <div className="font-atlas-mono text-[11px] uppercase tracking-wider text-atlas-ink-muted mb-2 flex items-center gap-1">
-              <MapPin size={12} /> {t("lineStartLegend")}
+              <MapPin size={12} /> {t("lineEndLegend")}
             </div>
-            <AddressInput placeholder={t("lineStartPlaceholder")} onSelect={onAddressSelect} />
+            <AddressInput placeholder={t("lineEndPlaceholder")} onSelect={onEndSelect} />
           </div>
         )}
 
         {/* Кнопка */}
         <button
           type="button"
-          onClick={() => void build(true)}
-          disabled={building || (!start && !needsAddress)}
+          onClick={() => void build()}
+          disabled={building || !start}
           className="flex items-center justify-center gap-2 rounded-xl bg-atlas-accent px-4 py-3 text-base font-semibold text-white transition-opacity disabled:opacity-50 hover:opacity-90"
         >
           {building ? <Loader2 size={18} className="animate-spin" /> : <Navigation size={18} />}
           {building ? t("lineBuildingCta") : t("lineStartCta")}
         </button>
 
-        {/* Результат: метрики + другой вариант + в путь */}
+        {/* Результат */}
         {phase === "ready" && plan && (
           <div className="rounded-xl border border-[#cbbd9f] bg-[#fbf8ee] p-4 flex flex-col gap-3">
             <div className="font-atlas-display text-3xl leading-none">{metrics}</div>

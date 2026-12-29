@@ -113,7 +113,7 @@ export function RouteCard({ route, onToggleFavorite, onRename, onDelete, onShare
           icon={<Star size={18} className={route.isFavorite ? "fill-yellow-400 text-yellow-400" : ""} />}
           variant="ghost"
           size="sm"
-          className="absolute top-2 right-2 bg-white/80 backdrop-blur-sm hover:bg-white"
+          className="absolute top-2 right-2 bg-[#fbf8ee]/80 backdrop-blur-sm hover:bg-[#fbf8ee]"
           onClick={() => onToggleFavorite(route.id)}
         />
       </div>
@@ -149,7 +149,7 @@ export function RouteCard({ route, onToggleFavorite, onRename, onDelete, onShare
             </div>
           ) : (
             <>
-              <h3 className="font-bold text-slate-800 leading-tight flex-1 line-clamp-2">
+              <h3 className="font-bold text-atlas-ink leading-tight flex-1 line-clamp-2">
                 {route.name}
               </h3>
               <div className="flex gap-1 shrink-0">
@@ -195,7 +195,7 @@ export function RouteCard({ route, onToggleFavorite, onRename, onDelete, onShare
         <div className="space-y-1.5">
           <div className="flex items-start gap-2">
             <div className="w-5 h-5 rounded-full bg-slate-500 flex items-center justify-center shrink-0 mt-0.5 border-2 border-white">
-              <div className="w-1.5 h-1.5 rounded-full bg-white" />
+              <div className="w-1.5 h-1.5 rounded-full bg-[#fbf8ee]" />
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-xs font-medium text-slate-700 truncate">
@@ -215,7 +215,7 @@ export function RouteCard({ route, onToggleFavorite, onRename, onDelete, onShare
           </div>
           <div className="flex items-start gap-2">
             <div className="w-5 h-5 rounded-full bg-slate-800 flex items-center justify-center shrink-0 mt-0.5 border-2 border-white">
-              <div className="w-1.5 h-1.5 rounded-full bg-white" />
+              <div className="w-1.5 h-1.5 rounded-full bg-[#fbf8ee]" />
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-xs font-medium text-slate-700 truncate">

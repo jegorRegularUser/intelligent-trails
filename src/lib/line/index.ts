@@ -74,8 +74,8 @@ export async function buildLine(
   intent: LineIntent,
   options: BuildLineOptions = {},
 ): Promise<LinePlan> {
-  if (!Number.isFinite(intent.budgetMinutes) || intent.budgetMinutes < 10 || intent.budgetMinutes > 300) {
-    throw new LineError('INVALID_INPUT', `budgetMinutes: 10..300, получено ${intent.budgetMinutes}`);
+  if (!Number.isFinite(intent.budgetMinutes) || intent.budgetMinutes < 5 || intent.budgetMinutes > 600) {
+    throw new LineError('INVALID_INPUT', `budgetMinutes: 5..600, получено ${intent.budgetMinutes}`);
   }
   if (intent.form === 'a2b' && !intent.end) {
     throw new LineError('INVALID_INPUT', 'форма А→Б требует end');

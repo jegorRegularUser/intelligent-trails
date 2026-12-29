@@ -25,8 +25,8 @@ export interface ParsedIntent extends LineIntent {
   };
 }
 
-const MIN_BUDGET = 10;
-const MAX_BUDGET = 240;
+const MIN_BUDGET = 5;
+const MAX_BUDGET = 600;
 
 /** Нормализация: нижний регистр, ё → е, пробелы схлопнуть. */
 export function normalizeText(text: string): string {

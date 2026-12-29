@@ -53,7 +53,7 @@ export default async function ProfilePage() {
   };
 
   return (
-      <div className="min-h-screen bg-slate-50/50 py-12 px-4 sm:px-6">
+      <div className="min-h-screen bg-atlas-paper py-12 px-4 sm:px-6">
         <div className="max-w-3xl mx-auto flex flex-col gap-8">
 
           {/* Заголовок страницы */}
@@ -67,7 +67,7 @@ export default async function ProfilePage() {
           </div>
 
           {/* Блок с Аватаром */}
-          <div className="flex flex-col sm:flex-row items-center gap-6 p-6 bg-white rounded-3xl border border-slate-200 shadow-sm">
+          <div className="flex flex-col sm:flex-row items-center gap-6 p-6 bg-[#fbf8ee] rounded-3xl border border-[#cbbd9f] shadow-card">
             <Avatar src={user.avatarUrl} alt={user.name} />
             <div className="text-center sm:text-left">
               <h2 className="text-2xl font-bold text-slate-900">{user.name}</h2>

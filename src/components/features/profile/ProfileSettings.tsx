@@ -50,7 +50,7 @@ export const ProfileSettings = ({ initialName = "", initialEmail = "" }: Profile
   return (
     <Card className="flex flex-col gap-6">
       <div>
-        <h2 className="text-xl font-bold text-slate-900">{t("personalData")}</h2>
+        <h2 className="text-xl font-bold text-atlas-ink">{t("personalData")}</h2>
         <p className="text-sm text-slate-500 mt-1">{t("personalDataDesc")}</p>
       </div>
 

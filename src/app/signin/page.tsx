@@ -82,9 +82,9 @@ export default function SignInPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-brand-50 via-white to-slate-50 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-atlas-paper flex items-center justify-center p-4">
       <div className="w-full max-w-md">
-        <div className="bg-white rounded-3xl shadow-xl p-8 space-y-6">
+        <div className="bg-[#fbf8ee] rounded-3xl border border-[#cbbd9f] shadow-float p-8 space-y-6">
           <div className="text-center space-y-2">
             <Link href="/" className="inline-block">
               <h1 className="text-3xl font-bold text-slate-900 hover:text-brand-600 transition-colors">

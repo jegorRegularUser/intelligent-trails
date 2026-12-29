@@ -112,7 +112,17 @@
     "lineUnitM": "м",
     "lineShare": "Поделиться",
     "lineShareCopied": "Ссылка скопирована",
-    "lineShareCopy": "Скопируйте ссылку на прогулку:"
+    "lineShareCopy": "Скопируйте ссылку на прогулку:",
+    "timeChip": "{minutes} мин",
+    "lineTimeCustomLabel": "Своё время, минут",
+    "lineTimeCustomHint": "от {min} до {max} мин",
+    "lineFormLegend": "Вид прогулки",
+    "lineFormLoop": "Петля — вернуться сюда",
+    "lineFormA2B": "До места",
+    "lineEndLegend": "Куда идём",
+    "lineEndPlaceholder": "Адрес или место назначения",
+    "lineNeedEnd": "Укажите, куда идём — адрес назначения",
+    "lineMyLocation": "моё местоположение"
   },
   "BuilderSidebar": {
     "title": "План прогулки",

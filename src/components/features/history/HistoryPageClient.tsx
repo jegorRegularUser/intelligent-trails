@@ -168,9 +168,9 @@ function HistoryPageContent({ initialRoutes, initialTotal, unavailable = false }
 
   if (total === 0 && routes.length === 0 && !isLoading) {
     return (
-      <div className="min-h-screen bg-slate-50 p-4 sm:p-8">
+      <div className="min-h-screen bg-atlas-paper p-4 sm:p-8">
         <div className="max-w-7xl mx-auto">
-          <h1 className="text-3xl font-bold text-slate-900 mb-2">{t("title")}</h1>
+          <h1 className="text-3xl font-bold text-atlas-ink mb-2">{t("title")}</h1>
           <p className="mb-6 text-slate-600">{t("subtitle")}</p>
           {unavailableBanner}
           <EmptyState />
@@ -180,11 +180,11 @@ function HistoryPageContent({ initialRoutes, initialTotal, unavailable = false }
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 p-4 sm:p-8">
+    <div className="min-h-screen bg-atlas-paper p-4 sm:p-8">
       <div className="max-w-7xl mx-auto space-y-8">
         {/* Заголовок */}
         <div>
-          <h1 className="text-3xl font-bold text-slate-900 mb-2">{t("title")}</h1>
+          <h1 className="text-3xl font-bold text-atlas-ink mb-2">{t("title")}</h1>
           <p className="text-slate-600">{t("subtitle")}</p>
           {unavailableBanner}
         </div>

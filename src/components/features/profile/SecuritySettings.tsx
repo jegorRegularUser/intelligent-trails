@@ -55,7 +55,7 @@ export const SecuritySettings = ({ provider = "local" }: SecuritySettingsProps) 
   return (
     <Card className="flex flex-col gap-6">
       <div>
-        <h2 className="text-xl font-bold text-slate-900">{t("security")}</h2>
+        <h2 className="text-xl font-bold text-atlas-ink">{t("security")}</h2>
         <p className="text-sm text-slate-500 mt-1">{t("securityDesc")}</p>
       </div>
 
