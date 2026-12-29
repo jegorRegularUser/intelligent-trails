@@ -83,6 +83,8 @@ export function LinePanel({ isNavigationOpen = false }: { isNavigationOpen?: boo
   const [shareCopied, setShareCopied] = useState(false);
   const [sharedView, setSharedView] = useState(false);
   const requestSeq = useRef(0);
+  const lastTextBudgetRef = useRef<number | null>(null);
+  const manualMinutesRef = useRef(false);
   const errorRef = useRef<HTMLDivElement | null>(null);
   const endInputRef = useRef<HTMLDivElement | null>(null);
 
@@ -216,13 +218,19 @@ export function LinePanel({ isNavigationOpen = false }: { isNavigationOpen?: boo
     setMinutesText(raw);
     const num = Number.parseInt(raw, 10);
     if (Number.isFinite(num)) setMinutes(normalizeBudget(num));
+    // Ручная правка поля не должна быть затёрта следующей правкой текста
+    // (P1 ревизора: поле времени откатывалось на каждую букву в тексте).
+    manualMinutesRef.current = true;
   }, []);
 
-  // Время, сказанное в тексте («45 минут», «полтора часа»), подтягивает поле:
-  // человек видит, что он просил, и может поправить руками.
+  // Время, сказанное в тексте («45 минут», «полтора часа»), подтягивает поле,
+  // но только когда в тексте появилось НОВОЕ время: ручная правка поля
+  // сохраняется при редактировании остального текста.
   useEffect(() => {
     const fromText = parseBudgetMinutes(text);
-    if (fromText !== null) {
+    if (fromText !== null && fromText !== lastTextBudgetRef.current) {
+      lastTextBudgetRef.current = fromText;
+      manualMinutesRef.current = false;
       setMinutes(fromText);
       setMinutesText(String(fromText));
     }
@@ -288,6 +296,7 @@ export function LinePanel({ isNavigationOpen = false }: { isNavigationOpen?: boo
                 onClick={() => {
                   setMinutes(m);
                   setMinutesText(String(m));
+                  manualMinutesRef.current = true;
                 }}
                 className={
                   "rounded-full border px-3 py-1.5 text-sm transition-colors " +
