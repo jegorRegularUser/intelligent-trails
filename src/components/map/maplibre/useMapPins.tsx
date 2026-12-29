@@ -14,17 +14,32 @@
 import { useEffect, useRef } from "react";
 import { Marker } from "maplibre-gl";
 import type { Map as MaplibreMap } from "maplibre-gl";
-import { Footprints } from "lucide-react";
+import { Flag, Footprints } from "lucide-react";
 
-/** Лицо пина старта: тёмный брендовый кружок с Footprints + подпись. */
+/** Лицо финального пина (А→Б): киноварный кружок с флажком. */
+export function FinishPinFace({ label }: { label?: string }) {
+  return (
+    <div className="flex items-center gap-1.5">
+      <div className="flex h-9 w-9 items-center justify-center rounded-full bg-atlas-accent text-white shadow-md ring-2 ring-white">
+        <Flag size={16} />
+      </div>
+      {label ? (
+        <span className="rounded-full bg-[#fbf8ee]/95 px-2 py-0.5 text-[11px] font-semibold text-atlas-ink shadow-sm ring-1 ring-[#cbbd9f]">
+          {label}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
 export function StartPinFace({ label }: { label: string }) {
   return (
     <div className="flex items-center gap-1.5">
-      <div className="flex h-9 w-9 items-center justify-center rounded-full bg-pine-800 text-white shadow-md ring-2 ring-white">
+      <div className="flex h-9 w-9 items-center justify-center rounded-full bg-atlas-ink text-white shadow-md ring-2 ring-white">
         <Footprints size={16} />
       </div>
       {label ? (
-        <span className="rounded-full bg-white/95 px-2 py-0.5 text-[11px] font-semibold text-slate-700 shadow-sm ring-1 ring-slate-200">
+        <span className="rounded-full bg-[#fbf8ee]/95 px-2 py-0.5 text-[11px] font-semibold text-atlas-ink shadow-sm ring-1 ring-[#cbbd9f]">
           {label}
         </span>
       ) : null}

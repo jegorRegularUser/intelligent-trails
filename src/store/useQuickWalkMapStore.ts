@@ -39,6 +39,10 @@ interface QuickWalkMapState {
   start: [number, number] | null;
   /** Имя стартовой точки для пина. */
   startName: string;
+  /** Конец линии А→Б: [lat,lng] (null для петли) — маркер финиша на канве. */
+  endPoint: [number, number] | null;
+  /** Флаг: прогулка замкнута (петля) — если endPoint = null, финиш не рисуем. */
+  isLoop: boolean;
   /** Остановки — пины с богатыми карточками на карте. */
   stops: QuickWalkStopPin[];
   /** Меняется только при новой прогулке/сборке — сигнал камеры автофита. */
@@ -49,7 +53,7 @@ interface QuickWalkMapState {
     geometry: [number, number][],
     startName: string,
     stops?: QuickWalkStopPin[],
-    opts?: { fit?: boolean },
+    opts?: { fit?: boolean; endPoint?: [number, number] | null; isLoop?: boolean },
   ) => void;
   setBuilding: (building: QuickWalkBuildingZone | null) => void;
   clear: () => void;
@@ -60,6 +64,8 @@ export const useQuickWalkMapStore = create<QuickWalkMapState>((set) => ({
   geometry: [],
   start: null,
   startName: '',
+  endPoint: null,
+  isLoop: true,
   stops: [],
   fitNonce: 0,
   building: null,
@@ -75,8 +81,10 @@ export const useQuickWalkMapStore = create<QuickWalkMapState>((set) => ({
       // не трогают — карта обновляется диффом без пересоздания пинов.
       fitNonce: (opts?.fit ?? true) ? prev.fitNonce + 1 : prev.fitNonce,
       building: null,
+      endPoint: opts?.endPoint ?? null,
+      isLoop: opts?.isLoop ?? true,
     })),
   setBuilding: (building) => set({ building }),
   clear: () =>
-    set({ isActive: false, geometry: [], start: null, startName: '', stops: [], fitNonce: 0, building: null }),
+    set({ isActive: false, geometry: [], start: null, startName: '', endPoint: null, isLoop: true, stops: [], fitNonce: 0, building: null }),
 }));

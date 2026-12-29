@@ -96,7 +96,7 @@ export function LinePanel({ isNavigationOpen = false }: { isNavigationOpen?: boo
     setPlans([shared, ...shared.alternatives]);
     setPlanIndex(0);
     setPhase("ready");
-    mapStore.setWalk(shared.geometry, "", [], { fit: true });
+    mapStore.setWalk(shared.geometry, "", [], { fit: true, endPoint: shared.loop ? null : shared.geometry[shared.geometry.length - 1] ?? null, isLoop: shared.loop });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -145,7 +145,7 @@ export function LinePanel({ isNavigationOpen = false }: { isNavigationOpen?: boo
       setPlans(all);
       setPlanIndex(0);
       setPhase("ready");
-      mapStore.setWalk(res.plan.geometry, "", [], { fit: true });
+      mapStore.setWalk(res.plan.geometry, "", [], { fit: true, endPoint: res.plan.loop ? null : res.plan.geometry[res.plan.geometry.length - 1] ?? null, isLoop: res.plan.loop });
       // eslint-disable-next-line react-hooks/exhaustive-deps
     } catch (e) {
       if (seq !== requestSeq.current) return;
@@ -160,7 +160,7 @@ export function LinePanel({ isNavigationOpen = false }: { isNavigationOpen?: boo
       const next = plans[index];
       if (!next) return;
       setPlanIndex(index);
-      mapStore.setWalk(next.geometry, "", [], { fit: false });
+      mapStore.setWalk(next.geometry, "", [], { fit: false, endPoint: next.loop ? null : next.geometry[next.geometry.length - 1] ?? null, isLoop: next.loop });
       // eslint-disable-next-line react-hooks/exhaustive-deps
     },
     [plans, mapStore],

@@ -27,7 +27,7 @@ import type { Coordinates } from "@/types/map";
 import type { FormWaypoint } from "@/store/useRouteStore";
 import { loadStyleOrFallback } from "./style";
 import { useMapRoute } from "./useMapRoute";
-import { StartPinFace, useMapUserPin } from "./useMapPins";
+import { FinishPinFace, StartPinFace, useMapUserPin } from "./useMapPins";
 import { useMapLocale } from "./useMapLocale";
 
 /** Окно ожидания первого успешного рендера тайлов до плашки недоступности (M7). */
@@ -243,6 +243,8 @@ export function MapCanvas() {
 
   // Building: пин старта ставится до линии — глаз видит, откуда пойдём.
   const pinStart = quickWalk.building?.start ?? (quickWalk.isActive ? quickWalk.start : null);
+  // Финиш линии А→Б: последняя точка геометрии — киноварный флажок на канве.
+  const pinEnd = quickWalk.isActive && !quickWalk.isLoop ? (quickWalk.endPoint ?? quickWalk.geometry[quickWalk.geometry.length - 1] ?? null) : null;
 
   return (
     <div ref={containerRef} className="relative w-full h-full">
@@ -254,6 +256,16 @@ export function MapCanvas() {
             <div className="absolute" style={{ left: p.x, top: p.y }} data-testid="pin-start">
               <div className="-translate-x-1/2 -translate-y-1/2">
                 <StartPinFace label={quickWalk.startName} />
+              </div>
+            </div>
+          ) : null;
+        })()}
+        {pinEnd && (() => {
+          const p = projectToContainer(pinEnd);
+          return p ? (
+            <div className="absolute" style={{ left: p.x, top: p.y }} data-testid="pin-finish">
+              <div className="-translate-x-1/2 -translate-y-1/2">
+                <FinishPinFace />
               </div>
             </div>
           ) : null;
