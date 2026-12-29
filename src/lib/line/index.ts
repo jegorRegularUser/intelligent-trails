@@ -7,6 +7,7 @@ import { LineError } from './types';
 import { buildStreetGraph, nearestNode } from './graph';
 import { prepareGraph, findLoops, findPath, planFromCycle, planFromPath } from './route';
 import { LINE_OVERPASS_MIRRORS, fetchLineOsmData, lineSearchRadiusMeters, type OverpassOptions } from './overpass';
+import { haversineMeters } from './internal/geo';
 
 export * from './types';
 export { buildStreetGraph, nearestNode, isWalkableWay, nodeKey, pointAlongPolyline } from './graph';
@@ -96,12 +97,23 @@ export async function buildLine(
   const prepared = prepareGraph(graph, intent, nature ?? []);
 
   if (intent.form === 'a2b' && intent.end) {
-    const startHit = nearestNode(graph, start);
-    const endHit = nearestNode(graph, intent.end);
+    // Граф ищем вокруг обоих концов: старт и финиш могут быть в километрах
+    // друг от друга (в отличие от петли, где всё в радиусе бюджета).
+    const spanRadius = Math.max(radius, Math.ceil(haversineMeters(start, intent.end) * 0.62) + 400);
+    if (spanRadius > radius) {
+      const span = await fetchLineOsmData(start, Math.min(spanRadius, 6000), options.overpass);
+      ways = span.ways;
+      nature = span.nature;
+    }
+    const a2bGraph = buildStreetGraph(ways);
+    if (a2bGraph.edges.length === 0) throw new LineError('EMPTY_GRAPH', 'Вокруг нет пешеходных улиц');
+    const a2bPrepared = prepareGraph(a2bGraph, intent, nature ?? []);
+    const startHit = nearestNode(a2bGraph, start);
+    const endHit = nearestNode(a2bGraph, intent.end);
     if (!startHit || !endHit) throw new LineError('NO_ROUTE', 'Нет узлов графа у концов');
-    const path = findPath(graph, prepared, startHit.node, endHit.node);
+    const path = findPath(a2bGraph, a2bPrepared, startHit.node, endHit.node);
     if (!path) throw new LineError('NO_ROUTE', 'Нет связного пути между концами');
-    return planFromPath(graph, prepared, path, intent.budgetMinutes);
+    return planFromPath(a2bGraph, a2bPrepared, path, intent.budgetMinutes);
   }
 
   // Петля: старт → ближайший узел.

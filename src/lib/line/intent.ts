@@ -9,6 +9,10 @@
 import { defaultIntent, type LineIntent, type LinePace, type LineRelief } from './types';
 
 export interface ParsedIntent extends LineIntent {
+  /** Адрес отправления из текста («от метро…»), если форма А→Б. */
+  fromAddress?: string;
+  /** Адрес прибытия из текста («…до дома»), если форма А→Б. */
+  toAddress?: string;
   /** Что удалось вытащить из текста (для отладки и UI-подсказок). */
   recognized: {
     budget: boolean;
@@ -154,6 +158,8 @@ export function parseIntentText(text: string, fallbackBudget = 60): ParsedIntent
     quiet: axes.quiet,
     courtyard: axes.courtyard,
     nature: axes.nature,
+    fromAddress: form?.from,
+    toAddress: form?.to,
     recognized: {
       budget: budget !== null,
       form: form !== null,

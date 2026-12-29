@@ -1,4 +1,4 @@
-// src/app/actions/line.ts — server action для движка «линия».
+// src/actions/line.ts — server action для движка «линия».
 "use server";
 // Серверный экшен: текст намерения + координата старта → LinePlan.
 // Экшен тонкий: разбор текста (intent.ts) — регулярные оси; смысловые оси
@@ -6,10 +6,14 @@
 // overpass.ts (kumi → openstreetmap.fr → overpass-api.de).
 // Кэш: in-memory на инстанс (Vercel serverless), ключ = (старт ~100 м,
 // бюджет, оси) — повтор того же запроса в течение 10 минут бесплатен.
+//
+// Форма А→Б: если в тексте есть «от X до Y»/«from X to Y» — адреса
+// геокодятся через geo-слой (Photon/Nominatim) и становятся стартом/концом.
 
 import { buildLine } from '@/lib/line';
 import { LineError, type LineIntent, type LinePlan } from '@/lib/line/types';
 import { parseIntentText, mergeModelAxes, type ParsedIntent } from '@/lib/line/intent';
+import { getCloudProvider } from '@/lib/geo/instance';
 
 export interface BuildLineInput {
   /** Свободный текст, как его ввёл человек («хочу проветриться, 45 минут»). */
@@ -29,7 +33,11 @@ export interface BuildLineResponse {
   plan?: LinePlan;
   error?: string;
   /** Разобранное намерение (для UI-подсказок/отладки). */
-  intent?: Omit<LineIntent, 'end'> & { recognized: ParsedIntent['recognized'] };
+  intent?: Omit<LineIntent, 'end'> & {
+    recognized: ParsedIntent['recognized'];
+    fromAddress?: string;
+    toAddress?: string;
+  };
 }
 
 const CACHE_TTL_MS = 10 * 60 * 1000;
@@ -50,6 +58,46 @@ function cacheKey(input: BuildLineInput, intent: LineIntent): string {
   ].join('|');
 }
 
+/** Кандидаты-варианты запроса для геокодера: «кремля» → «кремль»,
+ *  «парка швейцария» → «парк швейцария» (родительный падеж из фразы «от … до …»).
+ *  Не экспортируется: в "use server"-файле экспорты обязаны быть async. */
+function addressCandidates(address: string): string[] {
+  const base = address.trim().replace(/\s+/g, ' ');
+  if (!base) return [];
+  const variants = new Set<string>([base]);
+  const words = base.split(' ');
+  const last = words[words.length - 1];
+  const first = words[0];
+  // Вариант «по первому слову» (часто: «парка швейцария» → «парк швейцария»)
+  const nomFirst = first.endsWith('я')
+    ? first.slice(0, -1) + 'ь'
+    : first.endsWith('а') || first.endsWith('ы')
+      ? first.slice(0, -1)
+      : first;
+  if (nomFirst !== first) variants.add([nomFirst, ...words.slice(1)].join(' '));
+  // Вариант без последнего слова, если оно похоже на уточнение
+  if (words.length > 1) variants.add(words.slice(0, -1).join(' '));
+  // Вариант «по первому слову целиком» (без уточнений)
+  if (words.length > 1) variants.add(nomFirst);
+  void last;
+  return [...variants];
+}
+
+/** Геокодинг одного адреса через geo-слой; пусто/отказ → null. */
+async function geocodeAddress(address: string | undefined): Promise<[number, number] | null> {
+  if (!address?.trim()) return null;
+  for (const query of addressCandidates(address)) {
+    try {
+      const items = await getCloudProvider().suggest(query);
+      const hit = items.find((item) => item.coordinates);
+      if (hit?.coordinates) return hit.coordinates;
+    } catch {
+      // пробуем следующий вариант
+    }
+  }
+  return null;
+}
+
 export async function buildLineAction(input: BuildLineInput): Promise<BuildLineResponse> {
   try {
     if (!Array.isArray(input.start) || input.start.length !== 2) {
@@ -60,24 +108,44 @@ export async function buildLineAction(input: BuildLineInput): Promise<BuildLineR
       parsed = { ...parsed, budgetMinutes: input.budgetMinutes };
     }
     if (input.axes) parsed = mergeModelAxes(parsed, input.axes);
-    let intent: LineIntent = parsed;
-    if (input.end) intent = { ...parsed, form: 'a2b', end: input.end };
-    else if (intent.form === 'a2b') intent = { ...intent, form: 'loop', end: undefined };
 
-    const key = cacheKey(input, intent);
-    const hit = cache.get(key);
-    if (hit && Date.now() - hit.at < CACHE_TTL_MS) {
-      return { ok: true, plan: hit.plan, intent: stripEnd(intent, parsed.recognized) };
+    let start = input.start;
+    let end: [number, number] | undefined = input.end;
+    let form = parsed.form;
+
+    // Форма из текста: «от X до Y» / «from X to Y» — геокодим адреса.
+    if (form === 'a2b' && !end) {
+      const [fromCoords, toCoords] = await Promise.all([
+        geocodeAddress(parsed.fromAddress),
+        geocodeAddress(parsed.toAddress),
+      ]);
+      if (fromCoords && toCoords) {
+        start = fromCoords;
+        end = toCoords;
+      } else {
+        // Адреса не нашлись — честно строим петлю от старта, не ломаемся.
+        form = 'loop';
+      }
     }
 
-    const plan = await buildLine(input.start, intent);
+    let intent: LineIntent = parsed;
+    if (end && form === 'a2b') intent = { ...parsed, form: 'a2b', end };
+    else intent = { ...parsed, form: 'loop', end: undefined };
+
+    const key = cacheKey({ ...input, start }, intent);
+    const hit = cache.get(key);
+    if (hit && Date.now() - hit.at < CACHE_TTL_MS) {
+      return { ok: true, plan: hit.plan, intent: stripEnd(intent, parsed) };
+    }
+
+    const plan = await buildLine(start, intent);
     cache.set(key, { at: Date.now(), plan });
     // Чистим старые записи, чтобы карта не росла бесконечно
     if (cache.size > 60) {
       const now = Date.now();
       for (const [k, v] of cache) if (now - v.at > CACHE_TTL_MS) cache.delete(k);
     }
-    return { ok: true, plan, intent: stripEnd(intent, parsed.recognized) };
+    return { ok: true, plan, intent: stripEnd(intent, parsed) };
   } catch (e) {
     if (e instanceof LineError) return { ok: false, error: e.message };
     console.error('[buildLineAction]', e);
@@ -85,7 +153,12 @@ export async function buildLineAction(input: BuildLineInput): Promise<BuildLineR
   }
 }
 
-function stripEnd(intent: LineIntent, recognized: ParsedIntent['recognized']) {
+function stripEnd(intent: LineIntent, parsed: ParsedIntent) {
   const { end: _end, ...rest } = intent;
-  return { ...rest, recognized };
+  return {
+    ...rest,
+    recognized: parsed.recognized,
+    fromAddress: parsed.fromAddress,
+    toAddress: parsed.toAddress,
+  };
 }
