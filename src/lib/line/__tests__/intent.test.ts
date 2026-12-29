@@ -30,6 +30,12 @@ describe('line/intent — время', () => {
     expect(parseBudgetMinutes('полчаса')).toBe(30);
   });
 
+  it('разговорный порядок «минут 30»', () => {
+    expect(parseBudgetMinutes('тихо, минут 30')).toBe(30);
+    expect(parseBudgetMinutes('минут 45 прогуляться')).toBe(45);
+    expect(parseBudgetMinutes('minutes 20')).toBe(20);
+  });
+
   it('нет числа — null', () => {
     expect(parseBudgetMinutes('хочу проветриться')).toBeNull();
   });

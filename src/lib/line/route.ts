@@ -264,6 +264,8 @@ export function findLoops(
   const project = localProjection(center);
   const corners = loopCorners(budgetMinutes);
   const maxPlans = options.maxPlans ?? 3;
+  // Пустой граф / нет стартового узла — петель нет.
+  if (graph.nodes.length === 0 || !graph.adjacency[startNode]) return [];
 
   const nearestLocal = (p: LatLng): { node: number; distanceMeters: number } | null => {
     // ближайший узел с кэшем по ключу

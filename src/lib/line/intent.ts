@@ -58,6 +58,9 @@ export function parseBudgetMinutes(text: string): number | null {
   // «N минут» / «N мин» / «N min» / «N minutes»
   const minutes = t.match(new RegExp(`(\\d+)\\s*(?:минут[аы]?|мин|minutes?|min)${end}`));
   if (minutes) return clampBudget(Number(minutes[1]));
+  // Разговорный порядок «минут 30» / «минут 45» (число после слова)
+  const minutesAfter = t.match(new RegExp(`(?:минут[аы]?|мин|minutes?|min)\\s+(\\d+)${end}`));
+  if (minutesAfter) return clampBudget(Number(minutesAfter[1]));
 
   // «полтора часа» / «пол часа» → 90/30
   if (/полтора\s*час|hour and a half|1\.5\s*h/.test(t)) return 90;
