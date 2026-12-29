@@ -109,7 +109,10 @@
     "lineGoCta": "В путь",
     "lineBuildError": "Не получилось построить прогулку — попробуй ещё раз",
     "lineUnitKm": "км",
-    "lineUnitM": "м"
+    "lineUnitM": "м",
+    "lineShare": "Поделиться",
+    "lineShareCopied": "Ссылка скопирована",
+    "lineShareCopy": "Скопируйте ссылку на прогулку:"
   },
   "BuilderSidebar": {
     "title": "План прогулки",

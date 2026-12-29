@@ -109,7 +109,10 @@
     "lineGoCta": "Go",
     "lineBuildError": "Could not build the walk — try again",
     "lineUnitKm": "km",
-    "lineUnitM": "m"
+    "lineUnitM": "m",
+    "lineShare": "Share",
+    "lineShareCopied": "Link copied",
+    "lineShareCopy": "Copy this walk link:"
   },
   "Builder": {
     "title": "Intelligent Route Planner",

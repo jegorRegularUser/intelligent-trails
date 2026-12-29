@@ -10,12 +10,14 @@
 // начинает тихо грузить модель (~118 МБ, HF CDN, кэш браузера).
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { Loader2, MapPin, Navigation, RefreshCw } from "lucide-react";
+import { Loader2, MapPin, Navigation, RefreshCw, Share2 } from "lucide-react";
 import { useQuickWalkMapStore } from "@/store/useQuickWalkMapStore";
 import { buildLineAction } from "@/actions/line";
 import { extractModelAxes, warmupIntentModel } from "@/lib/line/intentModel";
 import type { LinePlan } from "@/lib/line/types";
+import { decodeLineShare, lineShareUrl } from "@/lib/line/shareCodec";
 import { AddressInput } from "@/components/ui/AddressInput";
 import { RoutePanel } from "@/components/ui/RoutePanel";
 
@@ -59,6 +61,7 @@ function getCurrentStart(): Promise<[number, number]> {
 export function LinePanel({ isNavigationOpen = false }: { isNavigationOpen?: boolean }) {
   const t = useTranslations("WalkUI");
   const locale = useLocale();
+  const searchParams = useSearchParams();
   const [text, setText] = useState("");
   const [minutes, setMinutes] = useState<number>(60);
   const [start, setStart] = useState<[number, number] | null>(null);
@@ -67,10 +70,25 @@ export function LinePanel({ isNavigationOpen = false }: { isNavigationOpen?: boo
   const [error, setError] = useState<string | null>(null);
   const [plans, setPlans] = useState<LinePlan[] | null>(null);
   const [planIndex, setPlanIndex] = useState(0);
+  const [shareCopied, setShareCopied] = useState(false);
   const requestSeq = useRef(0);
 
   const mapStore = useQuickWalkMapStore();
   const plan = plans && planIndex < plans.length ? plans[planIndex] : null;
+
+  // Гидрация чужой прогулки по ссылке ?l= (принцип 4 PRODUCT.md «Ссылка = маршрут»):
+  // план восстановлен из строки без сети — карта и метрики сразу.
+  useEffect(() => {
+    const raw = searchParams.get("l");
+    if (!raw) return;
+    const shared = decodeLineShare(raw);
+    if (!shared) return;
+    setPlans([shared, ...shared.alternatives]);
+    setPlanIndex(0);
+    setPhase("ready");
+    mapStore.setWalk(shared.geometry, "", [], { fit: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Геолокация при первом заходе — старт по умолчанию.
   useEffect(() => {
@@ -148,6 +166,18 @@ export function LinePanel({ isNavigationOpen = false }: { isNavigationOpen?: boo
         : `${Math.round(plan.distanceMeters)} ${t("lineUnitM")}`;
     const mins = Math.round(plan.durationMinutes);
     return `${mins} ${t("minutesUnit")} · ${dist}`;
+  }, [plan, t]);
+
+  const shareLink = useCallback(async () => {
+    if (!plan) return;
+    const url = lineShareUrl(plan, window.location.origin);
+    try {
+      await navigator.clipboard.writeText(url);
+      setShareCopied(true);
+      window.setTimeout(() => setShareCopied(false), 1600);
+    } catch {
+      window.prompt(t("lineShareCopy"), url);
+    }
   }, [plan, t]);
 
   const building = phase === "building";
@@ -242,6 +272,13 @@ export function LinePanel({ isNavigationOpen = false }: { isNavigationOpen?: boo
                 {t("lineGoCta")}
               </a>
             </div>
+            <button
+              type="button"
+              onClick={() => void shareLink()}
+              className="flex items-center gap-1.5 self-start rounded-full border border-[#cbbd9f] px-3 py-1.5 text-sm text-atlas-ink-muted hover:border-atlas-ink hover:text-atlas-ink transition-colors"
+            >
+              <Share2 size={14} /> {shareCopied ? t("lineShareCopied") : t("lineShare")}
+            </button>
           </div>
         )}
 
