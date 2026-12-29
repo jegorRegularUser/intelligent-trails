@@ -194,7 +194,7 @@ export function RouteCard({ route, onToggleFavorite, onRename, onDelete, onShare
         {/* Начальная и конечная точки */}
         <div className="space-y-1.5">
           <div className="flex items-start gap-2">
-            <div className="w-5 h-5 rounded-full bg-slate-500 flex items-center justify-center shrink-0 mt-0.5 border-2 border-white">
+            <div className="w-5 h-5 rounded-full bg-atlas-paper0 flex items-center justify-center shrink-0 mt-0.5 border-2 border-white">
               <div className="w-1.5 h-1.5 rounded-full bg-[#fbf8ee]" />
             </div>
             <div className="flex-1 min-w-0">
@@ -237,19 +237,19 @@ export function RouteCard({ route, onToggleFavorite, onRename, onDelete, onShare
 
         {/* Метрики */}
         <div className="grid grid-cols-3 gap-2">
-          <div className="flex flex-col items-center p-2 bg-slate-50 rounded-lg">
+          <div className="flex flex-col items-center p-2 bg-atlas-paper rounded-lg">
             <span className="text-xs text-slate-500 mb-1">{t("distance")}</span>
             <span className="text-sm font-bold text-slate-700">
               {formatDistance(route.metrics.totalDistance, locale, distanceUnit)}
             </span>
           </div>
-          <div className="flex flex-col items-center p-2 bg-slate-50 rounded-lg">
+          <div className="flex flex-col items-center p-2 bg-atlas-paper rounded-lg">
             <span className="text-xs text-slate-500 mb-1">{t("duration")}</span>
             <span className="text-sm font-bold text-slate-700">
               {formatDuration(route.metrics.totalDuration)}
             </span>
           </div>
-          <div className="flex flex-col items-center p-2 bg-slate-50 rounded-lg">
+          <div className="flex flex-col items-center p-2 bg-atlas-paper rounded-lg">
             <span className="text-xs text-slate-500 mb-1">{t("placesCount")}</span>
             <span className="text-sm font-bold text-slate-700">
               {route.metrics.placesCount}
