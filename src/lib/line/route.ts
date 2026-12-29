@@ -220,6 +220,9 @@ export interface PreparedGraph {
   costs: number[];
   minutes: number[];
   nature: EdgeNature[];
+  /** Мин. стоимость на метр по всем рёбрам — нижняя оценка для A*-эвристики
+   *  (стоимость пути ≥ minCostPerMeter × длина пути ≥ minCostPerMeter × прямая). */
+  minCostPerMeter?: number;
 }
 
 export function prepareGraph(
@@ -231,12 +234,22 @@ export function prepareGraph(
   const nature = computeEdgeNature(graph, natureFeatures);
   const costs: number[] = new Array(graph.edges.length);
   const minutes: number[] = new Array(graph.edges.length);
+  let minCostPerMeter = Infinity;
   for (const edge of graph.edges) {
     const { cost, minutes: m } = edgeCost(edge, intent, nature[edge.id], context);
     costs[edge.id] = cost;
     minutes[edge.id] = m;
+    if (edge.lengthMeters > 0) {
+      const perMeter = cost / edge.lengthMeters;
+      if (perMeter < minCostPerMeter) minCostPerMeter = perMeter;
+    }
   }
-  return { costs, minutes, nature };
+  return {
+    costs,
+    minutes,
+    nature,
+    minCostPerMeter: Number.isFinite(minCostPerMeter) ? minCostPerMeter : 0,
+  };
 }
 
 // --- Петля -----------------------------------------------------------------------
@@ -386,12 +399,13 @@ export function findLoops(
       // «лепесток» старт→в1 и обратный вK→старт идут по одной улице
       // (на сетке — тот же проход туда-обратно).
       const usedCount = new Map<number, number>();
-      // A*: допустимая эвристика — нижняя оценка времени до цели (прямое
-      // расстояние / скорость). Реальные стоимости ≥ времени, поэтому не
-      // переоценка; на 4-часовом графе (271k рёбер) A* резко режет работу.
-      const speedMPerMin = edgeSpeedMetersPerMinute(intent);
+      // A*: допустимая эвристика — прямая до цели × minCostPerMeter (нижняя
+      // оценка стоимости любого пути; множители могут быть <1, поэтому просто
+      // время/скорость переоценивало бы). На 4-часовом графе A* режет работу.
+      const perMeter = prepared.minCostPerMeter ?? 0;
       let legTarget: LatLng = center;
-      const heuristic = (node: number): number => haversineMeters(graph.nodes[node].point, legTarget) / speedMPerMin;
+      const heuristic = (node: number): number =>
+        perMeter > 0 ? haversineMeters(graph.nodes[node].point, legTarget) * perMeter : 0;
       for (let i = 0; i + 1 < chain.length; i++) {
         legTarget = graph.nodes[chain[i + 1]].point;
         const legCosts =
@@ -484,7 +498,22 @@ export function findPath(
   startNode: number,
   endNode: number,
 ): PathResult | null {
-  const search = dijkstra(graph, startNode, endNode, prepared.costs, prepared.minutes, undefined, TURN_PENALTY_MIN);
+  // A* и на длинных А→Б: допустимая эвристика = прямая до цели × минимальная
+  // стоимость на метр (minCostPerMeter из prepareGraph). Без неё 7-км путь
+  // в 15-км графе перебирал весь граф (ревизор: А→Б 6.4 с).
+  const perMeter = prepared.minCostPerMeter ?? 0;
+  const target = graph.nodes[endNode]?.point;
+  const heuristic =
+    target && perMeter > 0
+      ? (node: number): number => {
+          const p = graph.nodes[node]?.point;
+          if (!p) return 0;
+          const dLat = (p[0] - target[0]) * 111320;
+          const dLng = (p[1] - target[1]) * 111320 * Math.cos((target[0] * Math.PI) / 180);
+          return Math.hypot(dLat, dLng) * perMeter;
+        }
+      : undefined;
+  const search = dijkstra(graph, startNode, endNode, prepared.costs, prepared.minutes, heuristic, TURN_PENALTY_MIN);
   if (!search) return null;
   return {
     geometry: geometryOfPath(graph, search),

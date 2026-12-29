@@ -37,7 +37,7 @@ function bboxOf(center: LatLng, radiusMeters: number): [number, number, number, 
 /** Overpass QL: все улицы в радиусе (bbox-фильтр + out geom — клип геометрии). */
 export function streetsQuery(center: LatLng, radiusMeters: number): string {
   const [s, w, n, e] = bboxOf(center, radiusMeters);
-  return `[out:json][timeout:60];way["highway"](${s},${w},${n},${e});out tags geom;`;
+  return `[out:json][timeout:25];way["highway"](${s},${w},${n},${e});out tags geom;`;
 }
 
 /** Overpass QL: вода и зелень в радиусе. Реки (Волга, Ока) в OSM — relations
@@ -141,7 +141,9 @@ export const LINE_OVERPASS_MIRRORS = [
 ] as const;
 
 /** Победившее зеркало (sticky, как в старом overpass-places): не гоняем все
- *  зеркала на каждый запрос — после первого успеха начинаем с него. */
+ *  зеркала на каждый запрос — после первого успеха начинаем с него.
+ *  При отказе sticky-зеркала сбрасываем — иначе один 504 навсегда прибитого
+ *  зеркала держит нас на нём (29.12 kumi отдавал 504, а fr — 200 за 0.7 с). */
 let preferredMirror: string | null = null;
 
 export interface OverpassOptions {
@@ -155,7 +157,7 @@ async function fetchOverpass(query: string, options: OverpassOptions = {}): Prom
   const first =
     preferredMirror && all.includes(preferredMirror) ? preferredMirror : all[0];
   const ordered = [first, ...all.filter((m) => m !== first)];
-  const timeoutMs = options.timeoutMs ?? 12_000;
+  const timeoutMs = options.timeoutMs ?? 20_000;
   const fetchImpl = options.fetchImpl ?? fetch;
   let lastError: unknown;
   for (const mirror of ordered) {
@@ -174,17 +176,20 @@ async function fetchOverpass(query: string, options: OverpassOptions = {}): Prom
       });
       if (!res.ok) {
         lastError = new Error(`Overpass ${mirror}: HTTP ${res.status}`);
+        if (preferredMirror === mirror) preferredMirror = null;
         continue;
       }
       const json = (await res.json()) as OverpassPayload;
       if (!Array.isArray(json.elements)) {
         lastError = new Error(`Overpass ${mirror}: нет elements`);
+        if (preferredMirror === mirror) preferredMirror = null;
         continue;
       }
       preferredMirror = mirror;
       return json;
     } catch (e) {
       lastError = e;
+      if (preferredMirror === mirror) preferredMirror = null;
     } finally {
       clearTimeout(timer);
     }
@@ -219,6 +224,8 @@ export async function fetchLineOsmData(
   const hit = osmCache.get(key);
   if (hit && Date.now() - hit.at < OSM_CACHE_TTL_MS) return hit.data;
 
+  // Параллельно с общим дедлайном: клиентский таймаут (20 с) согласован с
+  // [timeout:25] в QL; при падении одного запроса второй не ждёт зря.
   const [streetPayload, naturePayload] = await Promise.all([
     fetchOverpass(streetsQuery(center, radiusMeters), options),
     fetchOverpass(natureQuery(center, radiusMeters), options),
