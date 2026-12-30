@@ -170,9 +170,47 @@ export function MapCanvas() {
     geometry: quickWalk.geometry,
     fitNonce: quickWalk.fitNonce,
     building: quickWalk.building,
+    walkAlongMeters: quickWalk.walkProgress?.alongMeters ?? null,
+    follow: quickWalk.follow,
+    walkPosition: quickWalk.walkPosition,
   };
   useMapRoute(map, quickWalkState);
-  useMapUserPin(map, userLocation);
+  useMapUserPin(map, quickWalk.walking && quickWalk.walkPosition ? quickWalk.walkPosition : userLocation);
+
+  // --- «В путь»: слежение watchPosition, пока идёт прогулка.
+  // Сессия (walkSession) перезапускает слежение по «Повторить» после отказа.
+  const updateWalkPosition = useQuickWalkMapStore((s) => s.updateWalkPosition);
+  const setWalkError = useQuickWalkMapStore((s) => s.setWalkError);
+  useEffect(() => {
+    if (!quickWalk.walking) return;
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setWalkError("unavailable");
+      return;
+    }
+    const watchId = navigator.geolocation.watchPosition(
+      (pos) => {
+        updateWalkPosition([pos.coords.latitude, pos.coords.longitude]);
+      },
+      (err) => {
+        setWalkError(err.code === err.PERMISSION_DENIED ? "denied" : "unavailable");
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 },
+    );
+    return () => navigator.geolocation.clearWatch(watchId);
+  }, [quickWalk.walking, quickWalk.walkSession, updateWalkPosition, setWalkError]);
+
+  // Ручной жест по карте выключает следование (человек сам смотрит вокруг);
+  // кнопка «За мной» в баре возвращает follow. Только dragstart: наш easeTo
+  // не должен сбрасывать следование.
+  const setFollow = useQuickWalkMapStore((s) => s.setFollow);
+  useEffect(() => {
+    if (!map || !quickWalk.walking) return;
+    const onDrag = () => setFollow(false);
+    map.on("dragstart", onDrag);
+    return () => {
+      map.off("dragstart", onDrag);
+    };
+  }, [map, quickWalk.walking, setFollow]);
 
   // Building-фаза: зона поиска может быть далеко от дефолтного центра — камера
   // едет к старту, чтобы пунктирная петля была в кадре (M1/S1).
@@ -283,13 +321,13 @@ function UnavailablePlate() {
   const status = useMapStatusStore((s) => s.status);
   if (status !== "tiles") return null;
   return (
-    <div className="absolute inset-0 z-10 flex items-center justify-center bg-slate-100">
-      <div className="mx-4 flex max-w-xs flex-col items-center gap-2 rounded-2xl border border-slate-200 bg-white px-5 py-4 text-center shadow-card">
-        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-500">
+    <div className="absolute inset-0 z-10 flex items-center justify-center bg-atlas-paper-deep">
+      <div className="mx-4 flex max-w-xs flex-col items-center gap-2 rounded-2xl border border-[#cbbd9f] bg-atlas-paper px-5 py-4 text-center shadow-float">
+        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#e3d5b4] text-atlas-ink">
           <Compass size={20} />
         </span>
-        <p className="text-sm font-bold text-slate-700">{t("mapUnavailableTitle")}</p>
-        <p className="text-xs leading-relaxed text-slate-500">{t("mapUnavailableHint")}</p>
+        <p className="text-sm font-semibold text-atlas-ink">{t("mapUnavailableTitle")}</p>
+        <p className="text-xs leading-relaxed text-atlas-ink-muted">{t("mapUnavailableHint")}</p>
       </div>
     </div>
   );

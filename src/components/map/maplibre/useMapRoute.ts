@@ -1,10 +1,11 @@
 // src/components/map/maplibre/useMapRoute.ts
-// Линия прогулки и building-петля на maplibre (docs/ux-human-wave.md M1/F1):
-//   - линия — GeoJSON source + два line-слоя (белая обводка 9px + бренд 6px);
+// Линия прогулки, пройденный участок «В путь» и building-петля на maplibre:
+//   - линия — GeoJSON source + два line-слоя (бумажная обводка 10px + чернила);
+//   - пройденный участок (режим «В путь») — отдельный киноварный слой поверх:
+//     срез геометрии до текущего прогресса (lib/line/progress.linePrefix);
 //   - данные обновляются source.setData (диф-апдейт F1: без пересоздания слоёв);
-//   - камера — только по fitNonce (новая прогулка/сборка); листание вариантов и
-//     замена остановки приходят с прежним nonce и проходят ленивый рефит:
-//     новый bbox внутри текущих границ с запасом +20% — камеру не трогаем;
+//   - камера — только по fitNonce (новая прогулка/сборка); листание вариантов
+//     и «В путь» приходят с прежним nonce и проходят ленивый рефит;
 //   - building — пунктирная окружность радиуса зоны поиска (клиентская формула
 //     shared/geometry = серверный searchRadiusMeters) с анимацией бега штрихов.
 "use client";
@@ -12,17 +13,22 @@
 import { useEffect, useRef } from 'react';
 import type { Map as MaplibreMap, GeoJSONSource } from 'maplibre-gl';
 import type { QuickWalkBuildingZone } from '@/store/useQuickWalkMapStore';
+import { linePrefix } from '@/lib/line/progress';
 
 const ROUTE_SOURCE = 'walk-route';
 const ROUTE_CASING_LAYER = 'walk-route-casing';
 const ROUTE_LINE_LAYER = 'walk-route-line';
+const PROGRESS_SOURCE = 'walk-progress';
+const PROGRESS_LAYER = 'walk-progress-line';
 const BUILDING_SOURCE = 'walk-building';
 const BUILDING_LAYER = 'walk-building-line';
 
 /** Бренд-600 из globals.css: интерактивный зелёный, читается на positron. */
-// Атлас: линия — чернила (#182a3c) с бумажной обводкой (#f4efe2), см. style.ts ATLAS.
+// Атлас: линия — чернила (#182a3c) с бумажной обводкой (#f4efe2), пройденное —
+// киноварь (#bc3a10), см. style.ts ATLAS.
 const LINE_INK = '#182a3c';
 const PAPER = '#f4efe2';
+const ACCENT = '#bc3a10';
 
 const EMPTY_COLLECTION = { type: 'FeatureCollection' as const, features: [] };
 
@@ -90,10 +96,16 @@ export interface MapRouteState {
   /** Сигнал камеры: инкрементится только новой прогулкой/сборкой (F1). */
   fitNonce: number;
   building: QuickWalkBuildingZone | null;
+  /** Режим «В путь»: пройдено по линии, метры; null/0 — прогресса нет. */
+  walkAlongMeters?: number | null;
+  /** Камера следует за человеком (выключается жестом по карте). */
+  follow?: boolean;
+  /** Текущая позиция человека — центр следования. */
+  walkPosition?: [number, number] | null;
 }
 
 export function useMapRoute(map: MaplibreMap | null, state: MapRouteState): void {
-  const { isActive, geometry, fitNonce, building } = state;
+  const { isActive, geometry, fitNonce, building, walkAlongMeters, follow, walkPosition } = state;
   // Прежние значения для различения «новая прогулка» и «данные без сигнала камеры».
   const prevFitNonce = useRef(0);
   const prevGeometryRef = useRef<[number, number][]>([]);
@@ -129,6 +141,19 @@ export function useMapRoute(map: MaplibreMap | null, state: MapRouteState): void
           source: ROUTE_SOURCE,
           layout: { 'line-cap': 'round', 'line-join': 'round' },
           paint: { 'line-color': LINE_INK, 'line-width': 5.5, 'line-opacity': 0.95 },
+        });
+      }
+      // Пройденный участок «В путь»: киноварь поверх чернильной линии.
+      if (!map.getSource(PROGRESS_SOURCE)) {
+        map.addSource(PROGRESS_SOURCE, { type: 'geojson', data: EMPTY_COLLECTION });
+      }
+      if (!map.getLayer(PROGRESS_LAYER)) {
+        map.addLayer({
+          id: PROGRESS_LAYER,
+          type: 'line',
+          source: PROGRESS_SOURCE,
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': ACCENT, 'line-width': 5.5, 'line-opacity': 0.95 },
         });
       }
       if (!map.getSource(BUILDING_SOURCE)) {
@@ -284,10 +309,39 @@ export function useMapRoute(map: MaplibreMap | null, state: MapRouteState): void
     if (isActive) return;
     const source = map.getSource(ROUTE_SOURCE);
     if (source && source.type === 'geojson') (source as GeoJSONSource).setData(EMPTY_COLLECTION);
+    const progressSource = map.getSource(PROGRESS_SOURCE);
+    if (progressSource && progressSource.type === 'geojson') (progressSource as GeoJSONSource).setData(EMPTY_COLLECTION);
     const buildingSource = map.getSource(BUILDING_SOURCE);
     if (buildingSource && buildingSource.type === 'geojson') {
       (buildingSource as GeoJSONSource).setData(EMPTY_COLLECTION);
     }
   }, [map, isActive]);
+
+  // 6. Пройденный участок «В путь»: срез линии от старта до прогресса.
+  useEffect(() => {
+    if (!map) return;
+    const source = map.getSource(PROGRESS_SOURCE);
+    if (!source || source.type !== 'geojson') return;
+    const geoSource = source as GeoJSONSource;
+    if (!isActive || geometry.length < 2 || !walkAlongMeters || walkAlongMeters <= 0) {
+      geoSource.setData(EMPTY_COLLECTION);
+      return;
+    }
+    const prefix = linePrefix(geometry, walkAlongMeters);
+    if (prefix.length < 2) {
+      geoSource.setData(EMPTY_COLLECTION);
+      return;
+    }
+    geoSource.setData(lineFeature(prefix));
+  }, [map, isActive, geometry, walkAlongMeters]);
+
+  // 7. Следование камеры за человеком в «В путь»: мягкий easeTo на новую
+  // позицию (только когда follow не выключен жестом по карте). Эффект
+  // перезапускается на каждый новый объект walkPosition — дедуп по координатам
+  // не нужен (и мешал возврату камеры по кнопке «следовать»).
+  useEffect(() => {
+    if (!map || !follow || !walkPosition) return;
+    map.easeTo({ center: [walkPosition[1], walkPosition[0]], zoom: Math.max(15, map.getZoom()), duration: 500 });
+  }, [map, follow, walkPosition]);
 
 }

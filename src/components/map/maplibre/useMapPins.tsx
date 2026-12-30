@@ -60,8 +60,10 @@ export function useMapUserPin(
     if (!map || !userLocation) return;
     if (!markerRef.current) {
       const element = document.createElement("div");
+      // Атлас: точка «вы здесь» — синька #1d6fa5 с бумажным кольцом (раньше
+      // sky-500 из старой палитры). В режиме «В путь» это позиция человека.
       element.className =
-        "h-3.5 w-3.5 rounded-full bg-sky-500 ring-[3px] ring-white/90 shadow-md walk-pin-user";
+        "h-3.5 w-3.5 rounded-full bg-atlas-accent2 ring-[3px] ring-[#f4efe2] shadow-md walk-pin-user";
       markerRef.current = new Marker({ element, anchor: "center" })
         .setLngLat([userLocation[1], userLocation[0]])
         .addTo(map);

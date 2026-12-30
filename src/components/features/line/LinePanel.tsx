@@ -1,48 +1,36 @@
 "use client";
 
 // Главная панель концепции «линия» (docs/PRODUCT.md ревизия 2026-12-29):
-//   - поле «Как хочешь гулять?» (свободный текст, оси через модель);
+//   - поле «Куда и как гулять?» (свободный текст, оси через модель);
 //   - время — произвольное число минут (5..600) + быстрые чипы-пресеты;
 //   - вид прогулки: «Петля» (вернуться к старту) или «До места» (А→Б);
 //   - откуда (геолокация по умолчанию, адрес можно поменять) и куда
 //     (для «До места» — обязательный адрес);
-//   - выдача: линия на карте + метрики + «Другой вариант» + «В путь» +
-//     «Поделиться» (?l=).
+//   - выдача: линия на карте + метрики + «В путь» (режим прогулки на карте:
+//     слежение, пройденный участок, остаток) + «Яндекс.Карты» (внешняя
+//     кнопка) + «Другой вариант» + «Поделиться» (?l=).
 // Никаких остановок, сценариев-кнопок и системных описаний прогулки.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { useTranslations } from "next-intl";
-import { Loader2, MapPin, Navigation, RefreshCw, Share2 } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { ExternalLink, Footprints, Loader2, MapPin, Navigation, RefreshCw, Share2 } from "lucide-react";
 import { useQuickWalkMapStore } from "@/store/useQuickWalkMapStore";
 import { buildLineAction } from "@/actions/line";
 import { parseBudgetMinutes } from "@/lib/line/intent";
 import { extractModelAxes, warmupIntentModel } from "@/lib/line/intentModel";
 import type { LinePlan } from "@/lib/line/types";
 import { decodeLineShare, lineShareUrl } from "@/lib/line/shareCodec";
+import { formatDistance } from "@/lib/line/format";
+import { yandexRouteUrl } from "@/lib/line/export";
 import { AddressInput } from "@/components/ui/AddressInput";
 import { RoutePanel } from "@/components/ui/RoutePanel";
+import { WalkBar } from "./WalkBar";
 
 /** Быстрые пресеты времени — клик подставляет значение в поле (не потолок). */
 const TIME_CHIPS = [15, 30, 45, 60, 90, 120];
 const MIN_BUDGET = 5;
 const MAX_BUDGET = 600;
-
-function sampleForMaps(geometry: [number, number][], max = 10): [number, number][] {
-  if (geometry.length <= max) return geometry;
-  const out: [number, number][] = [];
-  for (let i = 0; i < max; i++) {
-    out.push(geometry[Math.round((i * (geometry.length - 1)) / (max - 1))]);
-  }
-  return out;
-}
-
-function yandexUrl(geometry: [number, number][]): string {
-  const pts = sampleForMaps(geometry)
-    .map(([lat, lng]) => `${lat.toFixed(5)},${lng.toFixed(5)}`)
-    .join("~");
-  return `https://yandex.ru/maps/?mode=routes&rtext=${pts}&rtt=pd`;
-}
 
 function getCurrentStart(): Promise<[number, number]> {
   return new Promise((resolve, reject) => {
@@ -67,13 +55,13 @@ type WalkForm = "loop" | "a2b";
 
 export function LinePanel({ isNavigationOpen = false }: { isNavigationOpen?: boolean }) {
   const t = useTranslations("WalkUI");
+  const locale = useLocale();
   const searchParams = useSearchParams();
   const [text, setText] = useState("");
   const [minutes, setMinutes] = useState<number>(60);
   const [minutesText, setMinutesText] = useState("60");
   const [form, setForm] = useState<WalkForm>("loop");
   const [start, setStart] = useState<[number, number] | null>(null);
-  const [startLabel, setStartLabel] = useState<string | null>(null);
   const [geoDenied, setGeoDenied] = useState(false);
   const [end, setEnd] = useState<[number, number] | null>(null);
   const [phase, setPhase] = useState<"idle" | "building" | "ready" | "error">("idle");
@@ -87,11 +75,14 @@ export function LinePanel({ isNavigationOpen = false }: { isNavigationOpen?: boo
   const manualMinutesRef = useRef(false);
   const errorRef = useRef<HTMLDivElement | null>(null);
   const endInputRef = useRef<HTMLDivElement | null>(null);
+  const resultRef = useRef<HTMLDivElement | null>(null);
 
   // Селектор только по действиям: подписка на весь стор ре-рендерила панель
   // на каждое изменение геометрии/фокуса (ревизор).
   const setWalk = useQuickWalkMapStore((s) => s.setWalk);
   const setBuilding = useQuickWalkMapStore((s) => s.setBuilding);
+  const walking = useQuickWalkMapStore((s) => s.walking);
+  const startWalk = useQuickWalkMapStore((s) => s.startWalk);
   const plan = plans && planIndex < plans.length ? plans[planIndex] : null;
 
   // Гидрация чужой прогулки по ссылке ?l= (принцип 4 PRODUCT.md «Ссылка = маршрут»):
@@ -110,7 +101,12 @@ export function LinePanel({ isNavigationOpen = false }: { isNavigationOpen?: boo
       setMinutes(m);
       setMinutesText(String(m));
     }
-    setWalk(shared.geometry, "", [], { fit: true, endPoint: shared.loop ? null : shared.geometry[shared.geometry.length - 1] ?? null, isLoop: shared.loop });
+    setWalk(shared.geometry, "", {
+      fit: true,
+      endPoint: shared.loop ? null : shared.geometry[shared.geometry.length - 1] ?? null,
+      isLoop: shared.loop,
+      durationMinutes: shared.durationMinutes,
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -125,7 +121,6 @@ export function LinePanel({ isNavigationOpen = false }: { isNavigationOpen?: boo
     getCurrentStart()
       .then((coords) => {
         setStart(coords);
-        setStartLabel(t("lineMyLocation"));
         setGeoDenied(false);
       })
       .catch(() => setGeoDenied(true));
@@ -179,7 +174,12 @@ export function LinePanel({ isNavigationOpen = false }: { isNavigationOpen?: boo
       setPlans(all);
       setPlanIndex(0);
       setPhase("ready");
-      setWalk(res.plan.geometry, "", [], { fit: true, endPoint: res.plan.loop ? null : res.plan.geometry[res.plan.geometry.length - 1] ?? null, isLoop: res.plan.loop });
+      setWalk(res.plan.geometry, "", {
+        fit: true,
+        endPoint: res.plan.loop ? null : res.plan.geometry[res.plan.geometry.length - 1] ?? null,
+        isLoop: res.plan.loop,
+        durationMinutes: res.plan.durationMinutes,
+      });
     } catch (e) {
       if (seq !== requestSeq.current) return;
       setBuilding(null);
@@ -194,7 +194,12 @@ export function LinePanel({ isNavigationOpen = false }: { isNavigationOpen?: boo
       const next = plans[index];
       if (!next) return;
       setPlanIndex(index);
-      setWalk(next.geometry, "", [], { fit: false, endPoint: next.loop ? null : next.geometry[next.geometry.length - 1] ?? null, isLoop: next.loop });
+      setWalk(next.geometry, "", {
+        fit: false,
+        endPoint: next.loop ? null : next.geometry[next.geometry.length - 1] ?? null,
+        isLoop: next.loop,
+        durationMinutes: next.durationMinutes,
+      });
     },
     [plans, setWalk],
   );
@@ -205,8 +210,8 @@ export function LinePanel({ isNavigationOpen = false }: { isNavigationOpen?: boo
   }, [plans, planIndex, showPlan]);
 
   const onStartSelect = useCallback((coords: [number, number], address: string) => {
+    void address;
     setStart(coords);
-    setStartLabel(address);
     setGeoDenied(false);
   }, []);
 
@@ -237,16 +242,27 @@ export function LinePanel({ isNavigationOpen = false }: { isNavigationOpen?: boo
     }
   }, [text]);
 
+  // Результат после сборки: карточка с метриками стоит ниже формы — на
+  // мобильной шторке 60dvh она уезжала за сгиб (человек видел форму, а не
+  // «В путь»). Прокручиваем к карточке; на десктопе (панель целиком в окне)
+  // прокрутка сама не случается — scrollIntoView с block:'nearest' no-op.
+  useEffect(() => {
+    if (phase !== "ready" || !plan) return;
+    const id = requestAnimationFrame(() => {
+      const scroller = resultRef.current?.closest(".custom-scrollbar");
+      if (scroller && scroller.scrollHeight > scroller.clientHeight) {
+        resultRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      }
+    });
+    return () => cancelAnimationFrame(id);
+  }, [phase, plan]);
+
   const metrics = useMemo(() => {
     if (!plan) return null;
-    const distKm = plan.distanceMeters / 1000;
-    const dist =
-      distKm >= 1
-        ? `${distKm.toFixed(1)} ${t("lineUnitKm")}`
-        : `${Math.round(plan.distanceMeters)} ${t("lineUnitM")}`;
+    const dist = formatDistance(plan.distanceMeters, locale, t("lineUnitKm"), t("lineUnitM"));
     const mins = Math.round(plan.durationMinutes);
     return `${mins} ${t("minutesUnit")} · ${dist}`;
-  }, [plan, t]);
+  }, [plan, t, locale]);
 
   const shareLink = useCallback(async () => {
     if (!plan) return;
@@ -262,11 +278,16 @@ export function LinePanel({ isNavigationOpen = false }: { isNavigationOpen?: boo
 
   const building = phase === "building";
 
+  // «В путь»: не уводим в Яндекс — идём по линии прямо на карте. Шторка
+  // формы/результата уезжает (walking = true), внизу компактный WalkBar с
+  // прогрессом; «Яндекс.Карты» — отдельная внешняя ссылка в баре.
   return (
-    <RoutePanel
-      isNavigationOpen={isNavigationOpen}
-      phase={phase === "idle" ? "idle" : phase === "building" ? "building" : phase === "ready" ? "ready" : "error"}
-    >
+    <>
+      {!walking && (
+        <RoutePanel
+          isNavigationOpen={isNavigationOpen}
+          phase={phase === "idle" ? "idle" : phase === "building" ? "building" : phase === "ready" ? "ready" : "error"}
+        >
       <div className="font-atlas-body text-atlas-ink flex flex-col gap-5">
         {/* Поле намерения */}
         <div>
@@ -322,7 +343,7 @@ export function LinePanel({ isNavigationOpen = false }: { isNavigationOpen?: boo
               aria-label={t("lineTimeCustomLabel")}
               className="w-24 rounded-xl border border-[#cbbd9f] bg-[#fbf8ee] px-3 py-2 text-base outline-none focus:border-atlas-ink font-atlas-mono"
             />
-            <span className="text-sm text-atlas-ink-muted">{t("lineTimeCustomHint", { min: MIN_BUDGET, max: MAX_BUDGET })}</span>
+            <span className="text-sm text-atlas-ink-muted">{t("minutesUnit")}</span>
           </div>
         </div>
 
@@ -360,7 +381,6 @@ export function LinePanel({ isNavigationOpen = false }: { isNavigationOpen?: boo
         <div>
           <div className="font-atlas-mono text-[11px] uppercase tracking-wider text-atlas-ink-muted mb-2 flex items-center gap-1">
             <MapPin size={12} /> {t("lineStartLegend")}
-            {startLabel ? <span className="normal-case tracking-normal text-atlas-ink truncate max-w-[65%]"> — {startLabel}</span> : null}
           </div>
           <AddressInput
             placeholder={t("lineStartPlaceholder")}
@@ -393,7 +413,7 @@ export function LinePanel({ isNavigationOpen = false }: { isNavigationOpen?: boo
 
         {/* Результат */}
         {phase === "ready" && plan && (
-          <div className="rounded-xl border border-[#cbbd9f] bg-[#fbf8ee] p-4 flex flex-col gap-3">
+          <div ref={resultRef} className="rounded-xl border border-[#cbbd9f] bg-[#fbf8ee] p-4 flex flex-col gap-3">
             {sharedView && (
               <div className="font-atlas-mono text-[11px] uppercase tracking-wider text-atlas-ink-muted">
                 {t("lineSharedBadge")}
@@ -403,7 +423,16 @@ export function LinePanel({ isNavigationOpen = false }: { isNavigationOpen?: boo
             {!plan.allGatesPass && (
               <div className="text-xs text-atlas-accent">{t("lineBudgetNotice")}</div>
             )}
-            <div className="flex gap-2">
+            {/* Главная кнопка — идти по линии прямо на карте. Внешний
+                Яндекс — отдельная вторичная ссылка (не вместо «В путь»). */}
+            <button
+              type="button"
+              onClick={() => startWalk()}
+              className="flex items-center justify-center gap-2 rounded-xl bg-atlas-ink px-4 py-2.5 text-base font-semibold text-atlas-paper transition-opacity hover:opacity-90"
+            >
+              <Footprints size={18} /> {t("lineGoCta")}
+            </button>
+            <div className="flex flex-wrap items-center gap-2">
               {plans && plans.length > 1 && (
                 <button
                   type="button"
@@ -417,21 +446,21 @@ export function LinePanel({ isNavigationOpen = false }: { isNavigationOpen?: boo
                 </button>
               )}
               <a
-                href={yandexUrl(plan.geometry)}
+                href={yandexRouteUrl(plan.geometry)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="ml-auto flex items-center gap-1.5 rounded-full bg-atlas-ink px-4 py-1.5 text-sm text-atlas-paper transition-opacity hover:opacity-90"
+                className="flex items-center gap-1.5 rounded-full border border-[#cbbd9f] px-3 py-1.5 text-sm text-atlas-ink-muted hover:border-atlas-ink hover:text-atlas-ink transition-colors"
               >
-                {t("lineGoCta")}
+                <ExternalLink size={14} /> {t("lineYandexCta")}
               </a>
+              <button
+                type="button"
+                onClick={() => void shareLink()}
+                className="flex items-center gap-1.5 rounded-full border border-[#cbbd9f] px-3 py-1.5 text-sm text-atlas-ink-muted hover:border-atlas-ink hover:text-atlas-ink transition-colors"
+              >
+                <Share2 size={14} /> {shareCopied ? t("lineShareCopied") : t("lineShare")}
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={() => void shareLink()}
-              className="flex items-center gap-1.5 self-start rounded-full border border-[#cbbd9f] px-3 py-1.5 text-sm text-atlas-ink-muted hover:border-atlas-ink hover:text-atlas-ink transition-colors"
-            >
-              <Share2 size={14} /> {shareCopied ? t("lineShareCopied") : t("lineShare")}
-            </button>
           </div>
         )}
 
@@ -441,6 +470,9 @@ export function LinePanel({ isNavigationOpen = false }: { isNavigationOpen?: boo
           </div>
         )}
       </div>
-    </RoutePanel>
+        </RoutePanel>
+      )}
+      {walking && plan && <WalkBar plan={plan} />}
+    </>
   );
 }

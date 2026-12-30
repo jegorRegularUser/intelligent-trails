@@ -6,7 +6,8 @@
 /** Фазы экрана главного сценария «линия». */
 export type WalkPhase = "idle" | "params" | "building" | "ready" | "error" | "offline";
 
-/** Высоты шторки, % от dvh: 45 — первый экран, 60 — сборка/ошибка, 85 — результат. */
+/** Высоты шторки, % от dvh: 45 — свёрнутый peek, 60 — форма/сборка/результат
+ *  (карта остаётся видимой сверху), 85 — развёрнутый просмотр. */
 export type SheetHeight = 45 | 60 | 85;
 
 export const SHEET_HEIGHTS: readonly SheetHeight[] = [45, 60, 85];
@@ -14,12 +15,12 @@ export const SHEET_HEIGHTS: readonly SheetHeight[] = [45, 60, 85];
 export function sheetHeightForPhase(phase: WalkPhase): SheetHeight {
   switch (phase) {
     case "ready":
-      return 85;
     case "building":
     case "error":
-      return 60;
     default:
-      // Атласная панель выше старой: поле + время + вид прогулки + адрес — 60dvh
+      // Форма/результат: 60dvh — карта сверху остаётся видимой (линия видна),
+      // а карточка результата сама подскролливается в кадр (LinePanel).
+      // Раньше ready был 85dvh: карта сжималась до 15% (критический проход 30.12).
       return 60;
   }
 }

@@ -1,20 +1,16 @@
 // src/components/map/RouteMap.tsx
 "use client";
 
-import { useCallback, useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
 import { YMaps, Map } from "@pbe/react-yandex-maps";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useRouteStore } from "@/store/useRouteStore";
 import { useQuickWalkMapStore } from "@/store/useQuickWalkMapStore";
 import { reverseGeocode } from "@/actions/geocoder";
 import { usePreferences } from "@/contexts/PreferencesContext";
 import { Coordinates } from "@/types/map";
-import type { PlaceCard as PlaceCardData } from "@/lib/places";
-import { buildWalkStopCard } from "@/components/places/walkStopCard";
-import { PlaceMiniCard } from "@/components/places/PlaceMiniCard";
 
 export function RouteMap() {
-  const locale = useLocale();
   const { mapLocale } = usePreferences();
   const t = useTranslations("Map");
   const [ymapsInstance, setYmapsInstance] = useState<any>(null);
@@ -318,31 +314,11 @@ export function RouteMap() {
 
   // --- Быстрая прогулка: полилиния из отдельного стора.
   // Эксперт-зона не знает о движке прогулки: RouteMap читает только этот стор.
-  // Приоритет за эксперт-режимом: пока есть mapPoints, полилиния не рисуем.
+  // Приоритет за эксперт-режимом: пока есть mapPoints, полилинию не рисуем.
+  // Остановок и карточек мест в концепции «линия» нет (PRODUCT.md).
   const quickWalk = useQuickWalkMapStore();
   const qwSignature = `${quickWalk.fitNonce}:${quickWalk.geometry.length}:${mapPoints.length}`;
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
-  // Выбранная остановка: богатая карточка места, якоренная к пину
-  const [activeStop, setActiveStop] = useState<{
-    card: PlaceCardData;
-    anchor: { x: number; y: number };
-    coords: [number, number];
-  } | null>(null);
-
-  // Проекция координат в пиксели контейнера карты (для якоря карточки)
-  const projectToContainer = useCallback((coords: [number, number]) => {
-    if (!mapInstance || !mapContainerRef.current) return null;
-    try {
-      const projection = mapInstance.options.get("projection");
-      const zoom = mapInstance.getZoom();
-      const globalPixel = projection.toGlobalPixels(coords, zoom);
-      const page = mapInstance.converter.globalToPage(globalPixel);
-      const rect = mapContainerRef.current.getBoundingClientRect();
-      return { x: Math.round(page[0] - rect.left), y: Math.round(page[1] - rect.top) };
-    } catch {
-      return null;
-    }
-  }, [mapInstance]);
 
   useEffect(() => {
     if (!ymapsInstance || !mapInstance) return;
@@ -352,7 +328,7 @@ export function RouteMap() {
     const polyline = new ymapsInstance.Polyline(
       quickWalk.geometry,
       { hintContent: null },
-      { strokeColor: "#10b981", strokeWidth: 5, strokeOpacity: 0.9, strokeStyle: "solid" }
+      { strokeColor: "#182a3c", strokeWidth: 5, strokeOpacity: 0.9, strokeStyle: "solid" }
     );
     const startPlacemark = new ymapsInstance.Placemark(
       quickWalk.geometry[0],
@@ -366,36 +342,6 @@ export function RouteMap() {
     mapInstance.geoObjects.add(polyline);
     mapInstance.geoObjects.add(startPlacemark);
 
-    // Пины остановок: клик открывает богатую карточку места у пина
-    const stopPlacemarks: any[] = [];
-    for (const stop of quickWalk.stops) {
-      const placemark = new ymapsInstance.Placemark(
-        stop.coords,
-        {
-          iconCaption: stop.name,
-          balloonContent: `<strong>${stop.name}</strong>`,
-        },
-        { preset: "islands#blueCircleDotIcon", iconCaptionMaxWidth: "160" }
-      );
-      placemark.events.add("click", () => {
-        const anchor = projectToContainer(stop.coords);
-        if (!anchor) return;
-        setActiveStop({ card: buildWalkStopCard(stop, locale), anchor, coords: stop.coords });
-      });
-      stopPlacemarks.push(placemark);
-      mapInstance.geoObjects.add(placemark);
-    }
-
-    // Движение/зум: якорь открытой карточки следует за пином
-    const onBoundsChange = () => {
-      setActiveStop((prev) => {
-        if (!prev) return prev;
-        const anchor = projectToContainer(prev.coords);
-        return anchor ? { ...prev, anchor } : prev;
-      });
-    };
-    mapInstance.events.add("boundschange", onBoundsChange);
-
     // Автофит: полилиния может быть далеко от центра карты по умолчанию
     const bounds = ymapsInstance.util.bounds.fromPoints(quickWalk.geometry);
     mapInstance.setBounds(bounds, {
@@ -407,15 +353,8 @@ export function RouteMap() {
     return () => {
       mapInstance.geoObjects.remove(polyline);
       mapInstance.geoObjects.remove(startPlacemark);
-      for (const pm of stopPlacemarks) mapInstance.geoObjects.remove(pm);
-      mapInstance.events.remove("boundschange", onBoundsChange);
     };
-  }, [ymapsInstance, mapInstance, qwSignature, quickWalk.isActive, quickWalk.startName, quickWalk.stops, locale, projectToContainer]);
-
-  // Новая прогулка — закрываем открытую карточку
-  useEffect(() => {
-    setActiveStop(null);
-  }, [quickWalk.fitNonce]);
+  }, [ymapsInstance, mapInstance, qwSignature, quickWalk.isActive, quickWalk.startName]);
 
   return (
     <YMaps query={{
@@ -440,16 +379,6 @@ export function RouteMap() {
             suppressObsoleteBrowserNotifier: true // Убирает уведомление о старом браузере
           }}
         />
-        {/* Карточка выбранной остановки прогулки — богатый вариант, якорь к пину */}
-        {activeStop && (
-          <PlaceMiniCard
-            card={activeStop.card}
-            anchor={activeStop.anchor}
-            containerRef={mapContainerRef}
-            variant="full"
-            onExpand={() => setActiveStop(null)}
-          />
-        )}
       </div>
     </YMaps>
   );
